@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=0.5.0">
+<link rel="stylesheet" href="/assets/site.css?v=0.6.0">
 <script>
   // JS varsa "js" sınıfı: yalnızca o zaman, görünmeden önce gizlenecek öğeler gizlenir.
   // Tema, boyamadan önce uygulanır (yanıp sönme olmasın).
@@ -96,7 +96,7 @@
           <a class="btn btn-invert" href="/download/nexremote.zip" download data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             <span>Download</span>
-            <span class="btn-meta">v0.5.0 · zip · 237 KB</span>
+            <span class="btn-meta">v0.6.0 · zip · 260 KB</span>
           </a>
           <a class="btn btn-ghost" href="#replay" data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>
@@ -598,13 +598,13 @@ Should I fix them? (y/n, or tell me)</code></pre>
       <li class="surface" data-surface data-reveal data-tilt>
         <svg class="ico ico-lg" aria-hidden="true"><use href="#i-viewfinder"/></svg>
         <h3>Screen</h3>
-        <p>Crop and scale are remembered, so <code>click X Y --from-shot</code> lands on the right pixel.</p>
+        <p>Crop and scale are remembered, so <code>click X Y --from-shot</code> lands on the right pixel. On Wayland the frame is copied from the screen stream the input service already holds, with no capture tool to start.</p>
         <dl><dt>Commands</dt><dd><code>screenshot --window --max-width</code></dd></dl>
       </li>
       <li class="surface surface-wide2" data-surface data-reveal data-tilt>
         <svg class="ico ico-lg" aria-hidden="true"><use href="#i-agentcursor"/></svg>
         <h3>Agent cursor</h3>
-        <p>A second, visible arrow glides to where the agent works. Your mouse stays yours: clicks pass through it and focus never moves.</p>
+        <p>A second, visible arrow moves to where the agent works: short and nearly straight, so you notice it without watching it drift. Your mouse stays yours: clicks pass through it and focus never moves.</p>
         <dl><dt>Commands</dt><dd><code>point</code> <code>cursor</code> <code>cursor-hide</code></dd></dl>
       </li>
       <li class="surface surface-caps" data-reveal data-tilt>
@@ -657,7 +657,7 @@ Should I fix them? (y/n, or tell me)</code></pre>
 
     <div class="pm-wrap" data-reveal>
       <p class="pm-dim">9 surfaces × 3 platforms</p>
-      <table class="pm"><caption class="sr">The channel each capability uses on Linux, Windows and macOS</caption><thead><tr><td><span class="pm-cap">Capability</span></td><th scope="col">Linux</th><th scope="col">Windows</th><th scope="col">macOS <span class="pv">Preview</span></th></tr></thead><tbody><tr><th scope="row">Every window on screen</th><td data-os="Linux"><span class="pm-ch">KWin · hyprctl · swaymsg · EWMH</span><small>GNOME: AT-SPI only</small></td><td data-os="Windows"><span class="pm-ch">EnumWindows</span></td><td data-os="macOS"><span class="pm-ch">CGWindowList + AX</span></td></tr><tr><th scope="row">Real mouse</th><td data-os="Linux"><span class="pm-ch">XTEST · RemoteDesktop portal · Sway IPC</span></td><td data-os="Windows"><span class="pm-ch">SendInput</span></td><td data-os="macOS"><span class="pm-ch">CGEvent</span></td></tr><tr><th scope="row">Real keyboard</th><td data-os="Linux"><span class="pm-ch">XTEST · portal + clipboard · wtype</span></td><td data-os="Windows"><span class="pm-ch">SendInput (Unicode)</span></td><td data-os="macOS"><span class="pm-ch">CGEvent (Unicode)</span></td></tr><tr><th scope="row">Press a button by name</th><td data-os="Linux"><span class="pm-ch">AT-SPI</span></td><td data-os="Windows"><span class="pm-ch">UI Automation</span><small>not exercised under Wine</small></td><td data-os="macOS"><span class="pm-ch">Accessibility (AX)</span></td></tr><tr><th scope="row">Electron and Chromium with their tree on</th><td data-os="Linux"><span class="pm-ch">flag + environment</span></td><td data-os="Windows"><span class="pm-ch">flag</span></td><td data-os="macOS"><span class="pm-ch">flag</span></td></tr><tr><th scope="row">Open terminals</th><td data-os="Linux"><span class="pm-ch">Konsole D-Bus, tmux</span></td><td data-os="Windows"><span class="pm-ch">console buffer (AttachConsole)</span></td><td data-os="macOS"><span class="pm-ch">Terminal.app, iTerm2, tmux</span></td></tr><tr><th scope="row">Its own terminal</th><td data-os="Linux"><span class="pm-ch">tmux / PTY</span></td><td data-os="Windows"><span class="pm-ch">cmd.exe</span></td><td data-os="macOS"><span class="pm-ch">tmux / PTY</span></td></tr><tr><th scope="row">Visible agent cursor</th><td data-os="Linux"><span class="pm-ch">X11/XWayland window · your cursor theme</span></td><td data-os="Windows"><span class="pm-ch">layered window · system arrow</span></td><td data-os="macOS"><span class="pm-ch">NSWindow · system arrow</span></td></tr><tr><th scope="row">Screenshots</th><td data-os="Linux"><span class="pm-ch">spectacle · grim · Xlib</span></td><td data-os="Windows"><span class="pm-ch">GDI</span></td><td data-os="macOS"><span class="pm-ch">screencapture</span></td></tr></tbody></table>
+      <table class="pm"><caption class="sr">The channel each capability uses on Linux, Windows and macOS</caption><thead><tr><td><span class="pm-cap">Capability</span></td><th scope="col">Linux</th><th scope="col">Windows</th><th scope="col">macOS <span class="pv">Preview</span></th></tr></thead><tbody><tr><th scope="row">Every window on screen</th><td data-os="Linux"><span class="pm-ch">KWin · hyprctl · swaymsg · EWMH</span><small>GNOME: AT-SPI only</small></td><td data-os="Windows"><span class="pm-ch">EnumWindows</span></td><td data-os="macOS"><span class="pm-ch">CGWindowList + AX</span></td></tr><tr><th scope="row">Real mouse</th><td data-os="Linux"><span class="pm-ch">XTEST · RemoteDesktop portal · Sway IPC</span></td><td data-os="Windows"><span class="pm-ch">SendInput</span></td><td data-os="macOS"><span class="pm-ch">CGEvent</span></td></tr><tr><th scope="row">Real keyboard</th><td data-os="Linux"><span class="pm-ch">XTEST · portal + clipboard · wtype</span></td><td data-os="Windows"><span class="pm-ch">SendInput (Unicode)</span></td><td data-os="macOS"><span class="pm-ch">CGEvent (Unicode)</span></td></tr><tr><th scope="row">Press a button by name</th><td data-os="Linux"><span class="pm-ch">AT-SPI</span></td><td data-os="Windows"><span class="pm-ch">UI Automation</span><small>not exercised under Wine</small></td><td data-os="macOS"><span class="pm-ch">Accessibility (AX)</span></td></tr><tr><th scope="row">Electron and Chromium with their tree on</th><td data-os="Linux"><span class="pm-ch">flag + environment</span></td><td data-os="Windows"><span class="pm-ch">flag</span></td><td data-os="macOS"><span class="pm-ch">flag</span></td></tr><tr><th scope="row">Open terminals</th><td data-os="Linux"><span class="pm-ch">Konsole D-Bus, tmux</span></td><td data-os="Windows"><span class="pm-ch">console buffer (AttachConsole)</span></td><td data-os="macOS"><span class="pm-ch">Terminal.app, iTerm2, tmux</span></td></tr><tr><th scope="row">Its own terminal</th><td data-os="Linux"><span class="pm-ch">tmux / PTY</span></td><td data-os="Windows"><span class="pm-ch">cmd.exe</span></td><td data-os="macOS"><span class="pm-ch">tmux / PTY</span></td></tr><tr><th scope="row">Visible agent cursor</th><td data-os="Linux"><span class="pm-ch">X11/XWayland window · your cursor theme</span></td><td data-os="Windows"><span class="pm-ch">layered window · system arrow</span></td><td data-os="macOS"><span class="pm-ch">NSWindow · system arrow</span></td></tr><tr><th scope="row">Screenshots</th><td data-os="Linux"><span class="pm-ch">PipeWire stream · spectacle · grim · Xlib</span></td><td data-os="Windows"><span class="pm-ch">GDI</span></td><td data-os="macOS"><span class="pm-ch">screencapture</span></td></tr></tbody></table>
       <p class="pm-src">Channels are read from the project README when this page is built.</p>
     </div>
   </div>
@@ -810,7 +810,7 @@ bash-5.2$</code></pre>
     <div class="sec-head" data-reveal>
       <span class="bignum" aria-hidden="true" data-parallax>09</span>
       <div><p class="kicker">Numbers</p><h2 id="numbers-h" class="big">By the numbers</h2></div>
-      <p>Counted from the v0.5.0 source every time this page is built. No estimates, no projections.</p>
+      <p>Counted from the v0.6.0 source every time this page is built. No estimates, no projections.</p>
     </div>
     <dl class="stats" data-stagger>
       <div class="stat" data-reveal><dt>MCP tools</dt><dd data-count="23">23</dd></div>
@@ -818,8 +818,8 @@ bash-5.2$</code></pre>
       <div class="stat" data-reveal><dt>ways to plug in: shell, MCP, HTTP, text loop</dt><dd data-count="4">4</dd></div>
       <div class="stat" data-reveal><dt>desktop surfaces it reaches</dt><dd data-count="9">9</dd></div>
       <div class="stat" data-reveal><dt>harness setups documented</dt><dd data-count="11">11</dd></div>
-      <div class="stat" data-reveal><dt>test suites, 4 of them in a throwaway desktop</dt><dd data-count="15">15</dd></div>
-      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="11258">11,258</dd></div>
+      <div class="stat" data-reveal><dt>test suites, 4 of them in a throwaway desktop</dt><dd data-count="18">18</dd></div>
+      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="12168">12,168</dd></div>
       <div class="stat stat-zero" data-reveal><dt>root or admin rights needed</dt><dd data-count="0">0</dd></div>
     </dl>
   </div>
@@ -863,7 +863,7 @@ bash-5.2$</code></pre>
     </div>
     <div class="track">
       <div class="track-col" data-reveal>
-        <h3 class="track-h"><svg class="ico" aria-hidden="true"><use href="#i-yes"/></svg>In v0.5.0 today</h3>
+        <h3 class="track-h"><svg class="ico" aria-hidden="true"><use href="#i-yes"/></svg>In v0.6.0 today</h3>
         <ul class="track-list done" data-stagger>
           <li data-reveal>KDE Plasma: every window through KWin scripting, mouse and keyboard through the RemoteDesktop portal, approved once</li>
           <li data-reveal>X11 (XTEST, EWMH), Sway and Hyprland (their own IPC) behind the same commands; on Sway the mouse needs no extra package</li>
@@ -876,6 +876,7 @@ bash-5.2$</code></pre>
           <li data-reveal>Windows, terminals and the accessibility tree as live MCP resources</li>
           <li data-reveal>A user service for the HTTP adapter, with a token file and TLS, to drive another machine</li>
           <li data-reveal>A visible agent cursor on Linux, Windows and macOS that never touches your mouse, from every adapter: MCP, HTTP, CLI</li>
+          <li data-reveal>Faster on Linux: screenshots from the live PipeWire stream (about 0.2 s instead of 1.5 s), clicks that never wait on the cursor animation</li>
           <li data-reveal>A pip package: <code>pip install .[all]</code> on Linux, Windows and macOS</li>
           <li data-reveal>Input tests in an isolated sandbox desktop, X11 in Xvfb, Sway on a headless compositor, Windows under Wine</li>
         </ul>
@@ -979,7 +980,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>Download and unpack</h3>
             <div class="copyline"><code id="cmd-l1">unzip nexremote.zip &amp;&amp; cd nexremote</code><button class="copy" type="button" data-copy="#cmd-l1" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button></div>
-            <p><a href="/download/nexremote.zip" download>nexremote.zip</a> (237 KB) · <a href="/download/nexremote.tar.gz" download>nexremote.tar.gz</a> (192 KB)</p>
+            <p><a href="/download/nexremote.zip" download>nexremote.zip</a> (260 KB) · <a href="/download/nexremote.tar.gz" download>nexremote.tar.gz</a> (211 KB)</p>
           </li>
           <li>
             <h3>Install the commands</h3>
@@ -992,7 +993,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
             <p>Turns on the accessibility tree and, on Wayland, opens the desktop's remote-control dialog: tick <em>Allow restoring</em>, press <em>Share</em>. X11 asks nothing.</p>
           </li>
         </ol>
-        <p class="reqs">Needs <code>python3-dbus</code> <code>python3-gi</code> <code>xdg-desktop-portal-kde</code> <code>pipewire</code> <code>wl-clipboard</code>. Optional: <code>tmux</code> <code>python3-pil</code> <code>python3-xlib</code>, <code>pip install mcp</code>. Rather use pip? <code>pipx install --system-site-packages .</code> keeps the system's D-Bus and GObject bindings in view.</p>
+        <p class="reqs">Needs <code>python3-dbus</code> <code>python3-gi</code> <code>xdg-desktop-portal-kde</code> <code>pipewire</code> <code>wl-clipboard</code>. Optional: <code>tmux</code> <code>python3-pil</code> <code>python3-xlib</code> <code>gstreamer1.0-pipewire</code>, <code>pip install mcp</code>. Rather use pip? <code>pipx install --system-site-packages .</code> keeps the system's D-Bus and GObject bindings in view.</p>
       </div>
       <div class="panel os-panel" role="tabpanel" id="p-windows" aria-labelledby="tab-windows" tabindex="0">
         <h3 class="os-h">Windows</h3>
@@ -1000,7 +1001,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>Download and unpack</h3>
             <div class="copyline"><code id="cmd-w1">Expand-Archive nexremote.zip -DestinationPath .; cd nexremote</code><button class="copy" type="button" data-copy="#cmd-w1" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button></div>
-            <p><a href="/download/nexremote.zip" download>nexremote.zip</a> (237 KB)</p>
+            <p><a href="/download/nexremote.zip" download>nexremote.zip</a> (260 KB)</p>
           </li>
           <li>
             <h3>Install with pip</h3>
@@ -1021,7 +1022,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>Download and unpack</h3>
             <div class="copyline"><code id="cmd-m1">unzip nexremote.zip &amp;&amp; cd nexremote</code><button class="copy" type="button" data-copy="#cmd-m1" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button></div>
-            <p><a href="/download/nexremote.zip" download>nexremote.zip</a> (237 KB) · <a href="/download/nexremote.tar.gz" download>nexremote.tar.gz</a> (192 KB)</p>
+            <p><a href="/download/nexremote.zip" download>nexremote.zip</a> (260 KB) · <a href="/download/nexremote.tar.gz" download>nexremote.tar.gz</a> (211 KB)</p>
           </li>
           <li>
             <h3>Install with pip</h3>
@@ -1052,7 +1053,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <a class="btn btn-invert" href="/download/nexremote.zip" download data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             <span>Download</span>
-            <span class="btn-meta">v0.5.0 · zip · 237 KB</span>
+            <span class="btn-meta">v0.6.0 · zip · 260 KB</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/m3lonxd/computer-use-linux/issues?subject=NexRemote" data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg>
@@ -1063,7 +1064,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <code id="cmd-cta" data-typeline>./install.sh &amp;&amp; nexremote setup</code>
           <button class="copy" type="button" data-copy="#cmd-cta" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button>
         </div>
-        <p class="meta"><a href="/download/nexremote.tar.gz" download>nexremote.tar.gz</a> (192 KB) · MIT · Linux · Windows · macOS (preview) · Python 3.9+</p>
+        <p class="meta"><a href="/download/nexremote.tar.gz" download>nexremote.tar.gz</a> (211 KB) · MIT · Linux · Windows · macOS (preview) · Python 3.9+</p>
       </div>
     </div>
   </div>
@@ -1075,7 +1076,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
   <div class="wrap foot-row">
     <span class="foot-brand">
       <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
-      NexRemote v0.5.0 · MIT
+      NexRemote v0.6.0 · MIT
     </span>
     <a href="#how">How it works</a>
     <a href="#install">Install</a>
@@ -1086,6 +1087,6 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
 </footer>
 
 <script id="replay-i18n" type="application/json">{"captions": ["The agent asks what is on screen: every window with its ref, every terminal with the program in it.", "It reads another agent's terminal. Konsole hands over the visible text; no screenshot, no focus change.", "It answers in that terminal as if typed on its keyboard. The window never had to come forward.", "It finds the switch by its name and presses it through accessibility. The mouse does not move.", "The player publishes no controls, so it looks: a screenshot of that window, then a click on the pixel it saw. Your pointer goes back where it was."], "termMsg": "Fix both, then rerun the suite"}</script>
-<script src="/assets/site.js?v=0.5.0" defer></script>
+<script src="/assets/site.js?v=0.6.0" defer></script>
 </body>
 </html>
