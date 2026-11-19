@@ -6,7 +6,7 @@
 # derlenmediği için Git bilgisine gerek yok: site/ Git dışı geçici bir kopyaya
 # alınır ve oradan dağıtılır. .env.local (Vercel OIDC token'ı) kopyalanmaz.
 #
-#   bash site/deploy.sh            # ~/nexremote kökünden ya da site/ içinden
+#   bash site/deploy.sh            # depo kökünden ya da site/ içinden
 set -euo pipefail
 
 SITE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,7 +14,7 @@ SCOPE="${VERCEL_SCOPE:-your-vercel-scope}"
 
 command -v vercel >/dev/null || { echo "vercel CLI yok: npm i -g vercel" >&2; exit 1; }
 [[ -f "$SITE/.vercel/project.json" ]] || {
-    echo "site bağlı değil: cd site && vercel link --yes --project nexremote --scope $SCOPE" >&2
+    echo "site bağlı değil: cd site && vercel link --yes --project computer-use-linux --scope $SCOPE" >&2
     exit 1
 }
 
