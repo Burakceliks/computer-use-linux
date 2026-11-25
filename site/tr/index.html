@@ -27,12 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=c823d51fec">
-<script>
-  // JS varsa "js" sınıfı: yalnızca o zaman, görünmeden önce gizlenecek öğeler gizlenir.
-  // Tema, boyamadan önce uygulanır (yanıp sönme olmasın).
-  document.documentElement.classList.add("js");
-  try { var t = localStorage.getItem("nr-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-</script>
+<script src="/assets/boot.js"></script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -113,7 +108,7 @@
             <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
               <span>İndir</span>
-              <span class="btn-meta">v0.7.0 · zip · 313 KB</span>
+              <span class="btn-meta">v0.7.0 · zip · 344 KB</span>
             </a>
             <a class="btn btn-ghost" href="#replay" data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>
@@ -843,7 +838,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>İndir ve aç</h3>
             <div class="copyline"><code id="cmd-l1">unzip computer-use-linux.zip &amp;&amp; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-l1" data-done="Kopyalandı"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Kopyala</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (313 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (256 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (344 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (288 KB)</p>
           </li>
           <li>
             <h3>Komutları kur</h3>
@@ -864,7 +859,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>İndir ve aç</h3>
             <div class="copyline"><code id="cmd-w1">Expand-Archive computer-use-linux.zip -DestinationPath .; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-w1" data-done="Kopyalandı"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Kopyala</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (313 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (344 KB)</p>
           </li>
           <li>
             <h3>pip ile kur</h3>
@@ -885,7 +880,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>İndir ve aç</h3>
             <div class="copyline"><code id="cmd-m1">unzip computer-use-linux.zip &amp;&amp; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-m1" data-done="Kopyalandı"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Kopyala</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (313 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (256 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (344 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (288 KB)</p>
           </li>
           <li>
             <h3>pip ile kur</h3>
@@ -916,7 +911,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             <span>İndir</span>
-            <span class="btn-meta">v0.7.0 · zip · 313 KB</span>
+            <span class="btn-meta">v0.7.0 · zip · 344 KB</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/m3lonxd/computer-use-linux/issues?subject=Computer%20Use%20Linux%20hakk%C4%B1nda" data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg>
@@ -927,7 +922,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <code id="cmd-cta" data-typeline>./install.sh &amp;&amp; computer-use-linux setup</code>
           <button class="copy" type="button" data-copy="#cmd-cta" data-done="Kopyalandı"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Kopyala</span></button>
         </div>
-        <p class="meta"><a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (256 KB) · MIT · Linux · Windows · macOS (önizleme) · Python 3.9+</p>
+        <p class="meta"><a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (288 KB) · MIT · Linux · Windows · macOS (önizleme) · Python 3.9+</p>
       </div>
     </div>
   </div>

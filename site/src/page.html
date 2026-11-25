@@ -27,12 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v={{css_hash}}">
-<script>
-  // JS varsa "js" sınıfı: yalnızca o zaman, görünmeden önce gizlenecek öğeler gizlenir.
-  // Tema, boyamadan önce uygulanır (yanıp sönme olmasın).
-  document.documentElement.classList.add("js");
-  try { var t = localStorage.getItem("nr-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-</script>
+<script src="/assets/boot.js"></script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
