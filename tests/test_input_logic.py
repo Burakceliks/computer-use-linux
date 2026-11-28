@@ -83,6 +83,42 @@ for argv, want in ((["type", "-hello"], ("-hello", None)),
     got = (ns.text, getattr(ns, "enter", None))
     check(f"CLI {' '.join(argv)} → metin {want[0]!r}", got == want, str(got))
 
+# --------------------------------------- servis: kod değişince kendini kapatır
+import subprocess  # noqa: E402
+import time  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    sock = os.path.join(tmp, "svc.sock")
+    flag = os.path.join(tmp, "changed")
+    child = f"""
+import os, sys
+sys.path[:0] = [{os.path.join(HERE, '..', 'core')!r}, {os.path.join(HERE, '..', 'adapters', 'cli')!r}]
+import computer_use_linux_cli as c
+class _Nr:
+    def close(self): pass
+c._get_nr = lambda **k: _Nr()
+c._STAMP_CHECK = 0.2
+c._code_stamp = lambda: "yeni" if os.path.exists({flag!r}) else "eski"
+sys.exit(c._serve({sock!r}))
+"""
+    env = {**os.environ, "CUL_SERVICE_IDLE": "60"}
+    proc = subprocess.Popen([sys.executable, "-c", child], env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(100):
+        if os.path.exists(sock):
+            break
+        time.sleep(0.05)
+    time.sleep(0.5)
+    alive = proc.poll() is None
+    open(flag, "w").close()
+    try:
+        rc = proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        rc = None
+    check("servis kod değişince kapanır (eski izleyiciler KWin'de birikmez)",
+          alive and rc == 0 and not os.path.exists(sock), f"canlıydı={alive} rc={rc}")
+
 ok = sum(1 for _, o in results if o)
 print(f"GİRİŞ MANTIĞI: {ok} geçti, {len(results) - ok} başarısız")
 sys.exit(0 if ok == len(results) else 1)

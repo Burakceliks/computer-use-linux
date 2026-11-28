@@ -947,6 +947,9 @@ def _code_stamp() -> str:
     return h.hexdigest()
 
 
+_STAMP_CHECK = 30.0   # sn: servis bu aralıkla kod değişikliğini yoklar
+
+
 def _service_path() -> str:
     sig = hashlib.sha1("\0".join([_code_stamp(), sys.executable]
                                  + [os.environ.get(k, "") for k in _ENV_KEYS]).encode())
@@ -1038,7 +1041,12 @@ def _serve(path: str) -> int:
         idle = float(os.environ.get("CUL_SERVICE_IDLE", "600"))
     except ValueError:
         idle = 600.0
-    srv.settimeout(idle if idle > 0 else None)
+    # Kısa aralıklarla uyan: hem boşta kalma süresini hem kod değişikliğini
+    # yokla. Kod değişince yeni imzalı servis başlar; eskisi 10 dk yaşamaya
+    # devam ederse KWin'deki izleyici betikleri birikir ve KWin betik
+    # çağrılarına yanıt veremez hale gelir (gözlendi).
+    srv.settimeout(min(idle, _STAMP_CHECK) if idle > 0 else _STAMP_CHECK)
+    stamp, last = _code_stamp(), time.monotonic()
     import signal
 
     def _term(_sig, _frame):
@@ -1057,7 +1065,13 @@ def _serve(path: str) -> int:
             try:
                 conn, _ = srv.accept()
             except socket.timeout:
-                break                           # boşta: kapan (sonraki çağrı yeniden başlatır)
+                if idle > 0 and time.monotonic() - last >= idle:
+                    break                       # boşta: kapan (sonraki çağrı yeniden başlatır)
+                if _code_stamp() != stamp:
+                    print("[computer-use-linux-svc] kod değişti, kapanıyor", file=sys.stderr, flush=True)
+                    break                       # eski kod: yeni servis devralır
+                continue
+            last = time.monotonic()
             with conn:
                 try:
                     if hasattr(socket, "SO_PEERCRED"):

@@ -86,14 +86,16 @@ def main() -> int:
             except RuntimeError:
                 continue
         if tree is not None:
-            check("tree kaynağı (yüzde kodlu win ref)", tree["text"].startswith("["),
+            # ağaç metni anlık görüntü başlığıyla (# anlık görüntü @…) ya da düğümle başlar
+            check("tree kaynağı (yüzde kodlu win ref)", tree["text"].startswith(("[", "# ")),
                   tree["text"].splitlines()[0][:60])
         elif wins:
             print("  ⊘ tree kaynağı: hiçbir pencere ağaç yayınlamıyor — atlandı")
         if wins:
             try:
                 foc = rpc("resources/read", {"uri": "cul://tree/focused"})["contents"][0]
-                check("tree/focused etkin pencereyi verir", foc["text"].startswith("["))
+                check("tree/focused etkin pencereyi verir", foc["text"].startswith(("[", "# ")),
+                      foc["text"].splitlines()[0][:60])
             except RuntimeError as e:
                 print(f"  ⊘ tree/focused: etkin pencere ağaç yayınlamıyor — atlandı ({str(e)[:50]})")
         try:
