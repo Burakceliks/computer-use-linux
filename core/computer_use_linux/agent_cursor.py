@@ -43,7 +43,7 @@ import time
 from typing import Optional
 
 BOX = 56                       # pencere kenarı (px) — ok + tık halkası sığsın
-IDLE_SEC = 8.0                 # son komuttan bu kadar sonra imleç gizlenir
+IDLE_SEC = 3.0                 # son komuttan bu kadar sonra imleç gizlenir
 LINGER_SEC = 900.0             # gizli daemon bu kadar boşta kalırsa kapanır (yeniden başlatma maliyeti yok)
 HOT = 16                       # okun ucunun pencere içindeki yeri (x = y); hedef nokta
 COLOR = (0x6e, 0xe7, 0xa8)     # yerleşik ok dolgusu #6ee7a8
@@ -318,11 +318,8 @@ class AgentCursorBase:
         self._end_move()
 
     def pulse(self) -> None:
-        """Tık geri bildirimi: uçtan genişleyen halka."""
-        for r in RINGS:
-            self._draw(ring=r)
-            self.wait(0.03)
-        self._draw()
+        """Tık halkası kaldırıldı: CLICK yalnızca eski istemcilerle uyum için
+        kabul edilir, hiçbir şey çizmez ve kuyruğu bekletmez."""
 
 
 # ------------------------------------------------------------------ taşıma
@@ -560,6 +557,11 @@ def serve(cursor, ready=None, idle: float = 0.0, hide: float = 0.0,
             hidden = False
             if stop.is_set():
                 break
+            if cmd[0].upper() == "MOVE" and not jobs.empty() and len(cmd) >= 3:
+                # Arkada başka komut bekliyor: ajan imleçten hızlı gidiyor. Bu
+                # ara hedefe süzülmeden atla, yoksa kuyruk birikir ve imleç iş
+                # bittikten saniyeler sonra hâlâ eski hedefleri dolaşır.
+                cmd = cmd[:3] + ["0.001"]
             try:
                 box.append(_execute(cursor, cmd))
             except Exception as e:

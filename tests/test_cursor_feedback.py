@@ -75,7 +75,7 @@ def make(gui, sent, available=True, send_error=False, missing=0):
     return nr
 
 
-FULL = ["SHOW", "MOVE 120 210 0.08", "CLICK"]
+FULL = ["SHOW", "MOVE 120 210 0.08"]   # tık halkası yok: CLICK gönderilmez
 
 for name in ("click", "focus"):
     gui, sent = FakeGui(), []

@@ -414,19 +414,14 @@ def cmd_cleanup(nr, a) -> None:
 
 
 def cmd_cursor(nr, a) -> None:
-    """Görünür ajan imlecini (x,y)'ye götür; --click yalnızca halka gösterir."""
+    """Görünür ajan imlecini (x,y)'ye götür (gerçek tık değil: click X Y)."""
     ok, msg = nr.pointer_available()
     if not ok:
         _out({"ok": False, "error": msg}, a.json, f"imleç kullanılamaz: {msg}")
         return
-    if a.click:
-        nr.cursor(a.x, a.y, click=True, button=a.button)
-        _out({"ok": True, "x": a.x, "y": a.y, "ring": True}, a.json,
-             f"imleç ({a.x},{a.y}) → tık halkası gösterildi (gerçek tık değil: click X Y)")
-    else:
-        nr.cursor_move(a.x, a.y, steps=a.steps, duration=a.duration)
-        _out({"ok": True, "x": a.x, "y": a.y}, a.json,
-             f"imleç ({a.x},{a.y}) → taşındı")
+    # --click eski sürümlerle uyum için kabul edilir ama etkisizdir (tık halkası kaldırıldı).
+    nr.cursor_move(a.x, a.y, steps=a.steps, duration=a.duration)
+    _out({"ok": True, "x": a.x, "y": a.y}, a.json, f"imleç ({a.x},{a.y}) → taşındı")
 
 
 def cmd_cursor_hide(nr, a) -> None:
@@ -734,9 +729,9 @@ def build_parser() -> argparse.ArgumentParser:
     ts.set_defaults(fn=cmd_term_send)
     sub.add_parser("sessions", help="oturumları listele").set_defaults(fn=cmd_sessions)
     sub.add_parser("cleanup", help="kendi oturumlarını kapat").set_defaults(fn=cmd_cleanup)
-    cur = sub.add_parser("cursor", help="görünür ajan imlecini taşı (--click: yalnız halka)")
+    cur = sub.add_parser("cursor", help="görünür ajan imlecini taşı")
     cur.add_argument("x", type=int); cur.add_argument("y", type=int)
-    cur.add_argument("--click", action="store_true")
+    cur.add_argument("--click", action="store_true", help=argparse.SUPPRESS)   # eski, etkisiz
     cur.add_argument("--button", type=int, default=1)
     cur.add_argument("--steps", type=int, default=24)
     cur.add_argument("--duration", type=float, default=0.4)

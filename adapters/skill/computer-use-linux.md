@@ -92,8 +92,8 @@ Text too small? Take a `--region` around it rather than guessing.
 Show the user where you are working with your OWN visible pointer (a second
 arrow; it never moves their mouse or takes clicks):
 ```bash
-computer-use-linux point <ref>                      # glide to the element, ring, then press it
-computer-use-linux cursor 412 230 [--click]         # screen coords; --click only shows a ring
+computer-use-linux point <ref>                      # glide to the element, then press it
+computer-use-linux cursor 412 230                  # screen coords; only moves the visible pointer
 computer-use-linux cursor-hide
 ```
 

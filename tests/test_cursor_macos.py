@@ -113,16 +113,7 @@ check("hareket boyunca olaylar işlendi (pump)", bool(o.find("drain")))
 
 o.calls.clear()
 cur.pulse()
-hid = [c[2][0] for c in o.find("setHidden:", cur.ring)]
-check("tık halkası: göster … sonunda gizle", hid[:1] == [False] and hid[-1] is True, str(hid))
-frames = [c[2][0] for c in o.find("setFrame:", cur.ring)]
-check("halka uç etrafında büyür", len(frames) == len(ac.RINGS)
-      and all(f.origin.x + f.size.width / 2 == ac.HOT for f in frames)
-      and all(f.origin.y + f.size.height / 2 == box - ac.HOT for f in frames)
-      and frames[0].size.width < frames[-1].size.width)
-check("CATransaction dengeli, animasyon kapalı",
-      len(o.find("begin")) == len(o.find("commit")) == len(ac.RINGS) + 1
-      and all(c[2] == (True,) for c in o.find("setDisableActions:")))
+check("tık halkası yok: pulse hiçbir şey çizmez", not o.calls, str(o.calls[:3]))
 check("setOpacity float prototipi", all(c[4] == (mc.ctypes.c_float,) for c in o.find("setOpacity:")))
 
 o.calls.clear()

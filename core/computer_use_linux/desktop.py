@@ -656,7 +656,7 @@ class ComputerUseLinux:
         with trace.span("scroll"), self._scope():
             back = self._user_pointer() if (at and restore_pointer) else None
             if at:
-                self._agent_cursor(int(at[0]), int(at[1]), click=False)
+                self._agent_cursor(int(at[0]), int(at[1]))
             with self._lease():
                 if at:
                     self.desktop.move(int(at[0]), int(at[1]))
@@ -671,7 +671,7 @@ class ComputerUseLinux:
         steps = max(1, int(steps))
         with trace.span("drag"), self._scope():
             back = self._user_pointer()
-            self._agent_cursor(int(x1), int(y1), click=False)
+            self._agent_cursor(int(x1), int(y1))
             with self._lease():
                 self.desktop.move(int(x1), int(y1))
                 self.desktop.button(button, True)
@@ -682,7 +682,7 @@ class ComputerUseLinux:
                         time.sleep(0.01)
                 finally:
                     self.desktop.button(button, False)
-                self._agent_cursor(int(x2), int(y2), click=False)
+                self._agent_cursor(int(x2), int(y2))
                 if back is not None:
                     self.desktop.move(*back)
             self._forget()
@@ -694,7 +694,7 @@ class ComputerUseLinux:
         except Exception:
             return None  # imleci geri koymak isteğe bağlı; konum bilinmiyorsa atla
 
-    def _agent_cursor(self, x: int, y: int, click: bool = True) -> None:
+    def _agent_cursor(self, x: int, y: int) -> None:
         """Görsel geri bildirim: ajan imleci hedefe gider. BEKLENMEZ — komutlar
         gönderilir, gerçek eylem hemen yapılır (imleç ~80 ms süzülür). Daemon
         yoksa arka planda başlatılır ve bu komutları kendisi çalıştırır; hata
@@ -703,8 +703,8 @@ class ComputerUseLinux:
             return
         if not self._m("ptr-ok", lambda: self.pointer_available()[0]):
             return
-        # SHOW: cursor-hide sonrası da görünsün.
-        cmds = ["SHOW", f"MOVE {int(x)} {int(y)} {cursor_seconds():g}"] + (["CLICK"] if click else [])
+        # SHOW: cursor-hide sonrası da görünsün. (Tık halkası yok: CLICK gönderilmez.)
+        cmds = ["SHOW", f"MOVE {int(x)} {int(y)} {cursor_seconds():g}"]
         from . import agent
         if agent.agent_id():
             agent.slot()        # renk yuvası tazelensin: uzun süren ajanın rengi başkasına geçmesin

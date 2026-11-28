@@ -94,10 +94,27 @@ def run(kind: str) -> None:
     check("PING uzun hareketi beklemez", ac.daemon_running() and time.monotonic() - t0 < 0.4)
     slow.join(5)
 
-    check("CLICK → halka kareleri", ac.send("CLICK") == "OK"
-          and [e[1] for e in cur.log if e[0] == "draw"][-len(ac.RINGS) - 1:] == [*ac.RINGS, 0])
+    n_draw = sum(1 for e in cur.log if e[0] == "draw")
+    check("CLICK kabul edilir ama halka çizmez", ac.send("CLICK") == "OK"
+          and sum(1 for e in cur.log if e[0] == "draw") == n_draw)
     check("HIDE / SHOW", ac.send("HIDE") == "OK" and not cur.visible
           and ac.send("SHOW") == "OK" and cur.visible)
+    # Ajan imleçten hızlı: her eylem ayrı bağlantıdan MOVE gönderir. İlki
+    # süzülürken gelenler kuyrukta birikir; ara hedefler atlanmalı.
+    out = []
+    first = threading.Thread(target=lambda: out.append(ac.send("MOVE 300 300 0.4", timeout=10)))
+    t0 = time.monotonic()
+    first.start()
+    time.sleep(0.05)
+    rest = [threading.Thread(target=lambda i=i: out.append(ac.send(f"MOVE {310 + 10 * i} 300 0.4", timeout=10)))
+            for i in range(4)]
+    for t in rest:
+        t.start()
+    for t in [first, *rest]:
+        t.join(10)
+    took = time.monotonic() - t0
+    check("birikmiş MOVE'lar süzülmeden atlanır (kuyruk birikmez)",
+          out == ["OK"] * 5 and took < 1.1, f"{took:.2f}s (atlamasız ~2.0s)")
     check("bilinmeyen komut ERR", ac.send("ZIPLA") == "ERR")
     check("arka uç hatası ERR döner, daemon yaşar", ac.send("MOVE -5 0") == "ERR" and ac.daemon_running())
 
