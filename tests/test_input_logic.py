@@ -147,6 +147,57 @@ if mcp_srv is not None:
         check("MCP batch hatası kodu taşır (HTTP ile aynı)",
               step.get("code") == "STALE_REF", str(b)[:120])
 
+# ------------------------------------------------- HTTP: şekiller ve seçenekler
+import importlib.util  # noqa: E402
+
+# MCP adaptörü de "server" adında: dosyadan ayrı adla yükle, çakışmasın
+_spec = importlib.util.spec_from_file_location(
+    "cul_http_server", os.path.join(HERE, "..", "adapters", "http", "server.py"))
+http_srv = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(http_srv)
+
+
+class _Amb(Exception):
+    code = "AMBIGUOUS_TARGET"
+    details = {"candidates": ["@a:e1", "@a:e2"]}
+
+
+class _HttpNr:
+    def __init__(self):
+        self.scrolled, self.points = [], []
+
+    def scroll(self, dy, dx=0, at=None):
+        self.scrolled.append((dy, dx, at))
+        return True
+
+    def screen_point(self, x, y, fs):
+        self.points.append(fs)
+        return int(x), int(y)
+
+    def click_at(self, *a, **k):
+        pass
+
+    def click(self, ref):
+        raise _Amb("birden fazla aday")
+
+    def windows(self):
+        return []
+
+
+hn = _HttpNr()
+with mock.patch.object(http_srv, "get_nr", lambda: hn):
+    http_srv._dispatch("scroll", {"steps": 1, "horizontal": 4})
+    check("HTTP yatay kaydırma", hn.scrolled[-1] == (1, 4, None), str(hn.scrolled))
+    http_srv._dispatch("click_at", {"x": 1, "y": 2})
+    with mock.patch.object(http_srv, "FROM_SHOT_DEFAULT", True):
+        http_srv._dispatch("click_at", {"x": 1, "y": 2})
+        http_srv._dispatch("click_at", {"x": 1, "y": 2, "from_screenshot": False})
+    check("HTTP from_screenshot: varsayılan ekran, seçenekle görüntü, istek kazanır",
+          hn.points == [False, True, False], str(hn.points))
+    b = http_srv._batch({"steps": [{"method": "click", "ref": "@a:e9"}]})
+    check("HTTP batch hatası adayları taşır",
+          b["steps"][0].get("candidates") == ["@a:e1", "@a:e2"], str(b)[:120])
+
 # --------------------------------------- servis: kod değişince kendini kapatır
 import subprocess  # noqa: E402
 import time  # noqa: E402

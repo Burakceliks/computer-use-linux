@@ -21,7 +21,8 @@ API (hepsi POST, JSON gövde; GET /health ve GET /caps de var):
   POST /screenshot {path, window_ref, max_width, screen, region}  -> meta (+ GET /screenshot.png)
   POST /window_action {ref, action}         activate | close | minimize
   POST /click_at {x, y, button, double, from_screenshot}
-  POST /scroll  {steps, x, y}   POST /drag {x1, y1, x2, y2}
+  POST /scroll  {steps, horizontal, x, y}   POST /drag {x1, y1, x2, y2}
+  Koordinatlar ekran pikseli; from_screenshot:true (ya da --from-shot-default) → son görüntünün pikseli
   POST /cursor  {x, y, from_screenshot}   POST /cursor_hide   ajanın görünür imleci
   POST /terminals               POST /terminal_read {ref, history}
   POST /terminal_send {ref, text, enter, keys}
@@ -139,7 +140,8 @@ def _batch(body: dict):
         except Exception as e:
             code = getattr(e, "code", None)
             out.append({"method": m, "ok": False, "error": str(e),
-                        **({"code": code} if code else {})})
+                        **({"code": code} if code else {}),
+                        **(getattr(e, "details", None) or {})})
             break
     return {"ok": all(r["ok"] for r in out) and len(out) == len(steps),
             "steps": out, "skipped": len(steps) - len(out)}
@@ -213,13 +215,13 @@ def _dispatch(method: str, body: dict):
         return {"ok": nr.window_action(_need(body, "ref"), _need(body, "action"))}
     if method == "click_at":
         x, y = nr.screen_point(float(_need(body, "x")), float(_need(body, "y")),
-                               bool(body.get("from_screenshot", False)))
+                               bool(body.get("from_screenshot", FROM_SHOT_DEFAULT)))
         nr.click_at(x, y, button=body.get("button", "left"),
                     count=2 if body.get("double") else 1)
         return {"ok": True, "clicked": [x, y]}
     if method == "cursor":
         x, y = nr.screen_point(float(_need(body, "x")), float(_need(body, "y")),
-                               bool(body.get("from_screenshot", False)))
+                               bool(body.get("from_screenshot", FROM_SHOT_DEFAULT)))
         return {"ok": nr.cursor(x, y), "at": [x, y]}
     if method == "cursor_hide":
         return {"ok": nr.cursor_hide()}
@@ -227,10 +229,10 @@ def _dispatch(method: str, body: dict):
         at = None
         if "x" in body and "y" in body:
             at = nr.screen_point(float(body["x"]), float(body["y"]),
-                                 bool(body.get("from_screenshot", False)))
-        return {"ok": nr.scroll(int(body.get("steps", 1)), at=at)}
+                                 bool(body.get("from_screenshot", FROM_SHOT_DEFAULT)))
+        return {"ok": nr.scroll(int(body.get("steps", 1)), int(body.get("horizontal", 0)), at=at)}
     if method == "drag":
-        fs = bool(body.get("from_screenshot", False))
+        fs = bool(body.get("from_screenshot", FROM_SHOT_DEFAULT))
         a = nr.screen_point(float(_need(body, "x1")), float(_need(body, "y1")), fs)
         b = nr.screen_point(float(_need(body, "x2")), float(_need(body, "y2")), fs)
         return {"ok": nr.drag(a[0], a[1], b[0], b[1])}
@@ -356,12 +358,20 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             code = getattr(e, "code", None)
             if code:                         # STALE_REF / AMBIGUOUS_TARGET / TIMEOUT …
-                return self._send(409, {"error": str(e), "code": code})
+                # ayrıntılar (ör. AMBIGUOUS_TARGET adayları) CLI --json'daki gibi taşınır
+                return self._send(409, {"error": str(e), "code": code,
+                                        **(getattr(e, "details", None) or {})})
             return self._send(500, {"error": str(e)})
 
 
+# Koordinatlar varsayılan olarak ekran pikseli (HTTP istemcileri genelde
+# betik). MCP gibi "son ekran görüntüsünün pikseli" isteyen sunucu:
+# --from-shot-default ya da CUL_HTTP_FROM_SHOT=1. İstekteki from_screenshot her zaman kazanır.
+FROM_SHOT_DEFAULT = os.environ.get("CUL_HTTP_FROM_SHOT", "0") == "1"
+
+
 def main(argv=None) -> int:
-    global TOKEN
+    global TOKEN, FROM_SHOT_DEFAULT
     p = argparse.ArgumentParser(description="Computer Use Linux HTTP adaptörü")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8788)
@@ -372,9 +382,13 @@ def main(argv=None) -> int:
     p.add_argument("--tls-cert", default=os.environ.get("CUL_TLS_CERT"))
     p.add_argument("--tls-key", default=os.environ.get("CUL_TLS_KEY"))
     p.add_argument("--gen-token", action="store_true", help="rastgele token yaz ve çık")
+    p.add_argument("--from-shot-default", action="store_true",
+                   help="koordinatlar varsayılan olarak son ekran görüntüsünün pikseli (MCP gibi)")
     p.add_argument("--allow-origin", action="append", default=[],
                    help="bu tarayıcı kökeninden gelen isteklere izin ver (tekrarlanabilir)")
     a = p.parse_args(argv)
+    if a.from_shot_default:
+        FROM_SHOT_DEFAULT = True
     if a.gen_token:
         print(secrets.token_urlsafe(32))
         return 0
