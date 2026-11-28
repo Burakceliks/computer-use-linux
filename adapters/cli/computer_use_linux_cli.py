@@ -799,9 +799,11 @@ _TEXT_CMDS = ("type", "fill", "set-text", "term-send")
 
 
 def _protect_dash_text(parser: argparse.ArgumentParser, argv: list[str]) -> list[str]:
-    """Metin komutunda bayrak olmayan '-…' öğesini `--` sonrasına taşı:
-    `fill REF -x --enter` → `fill REF --enter -- -x`. Bilinen bayraklara ve
-    değer alan bayrakların değerine dokunmaz; `--` zaten varsa olduğu gibi."""
+    """Metin komutunda bayrak olmayan '-…' konumsalı varsa seçenekleri öne alıp
+    konumsal argümanları `--` sonrasına taşır:
+    `term-send t:1 -ls --key Enter` → `term-send --key Enter -- t:1 -ls`.
+    Python 3.11/3.12 argparse, `nargs="?"` konumsalından sonra `--` gelmesini
+    reddeder; seçenekleri `--` önüne toplamak tüm sürümlerde çalışır."""
     try:
         i = next(k for k, x in enumerate(argv) if x in _TEXT_CMDS)
     except StopIteration:
@@ -810,18 +812,20 @@ def _protect_dash_text(parser: argparse.ArgumentParser, argv: list[str]) -> list
         return argv
     sub = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
     opts = sub.choices[argv[i]]._option_string_actions
-    keep, moved, skip = argv[:i + 1], [], False
+    opt_tokens, pos_tokens, skip, has_dash_pos = [], [], False, False
     for x in argv[i + 1:]:
         if skip:
-            keep.append(x)
+            opt_tokens.append(x)
             skip = False
-        elif x.startswith("-") and len(x) > 1 and x.split("=", 1)[0] not in opts:
-            moved.append(x)
+        elif x.startswith("-") and x.split("=", 1)[0] in opts:
+            opt_tokens.append(x)
+            act = opts[x.split("=", 1)[0]]
+            skip = ("=" not in x) and (act.nargs != 0)
         else:
-            keep.append(x)
-            act = opts.get(x)
-            skip = act is not None and act.nargs != 0
-    return keep + ["--"] + moved if moved else argv
+            pos_tokens.append(x)
+            if x.startswith("-") and len(x) > 1:
+                has_dash_pos = True
+    return argv[:i + 1] + opt_tokens + ["--"] + pos_tokens if has_dash_pos else argv
 
 
 def _default_session(args) -> None:

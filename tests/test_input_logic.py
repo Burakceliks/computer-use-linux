@@ -77,11 +77,23 @@ parser = cli.build_parser()
 for argv, want in ((["type", "-hello"], ("-hello", None)),
                    (["fill", "@a:e1", "-x", "--enter"], ("-x", True)),
                    (["term-send", "t:1", "-ls", "--key", "Enter"], ("-ls", False)),
+                   (["term-send", "t:1", "-ls", "--key=Enter"], ("-ls", False)),
                    (["type", "--", "-z"], ("-z", None)),
                    (["type", "-rf", "--window", "win:{1}"], ("-rf", None))):
     ns = parser.parse_args(cli._protect_dash_text(parser, argv))
     got = (ns.text, getattr(ns, "enter", None))
     check(f"CLI {' '.join(argv)} → metin {want[0]!r}", got == want, str(got))
+
+ns_fill = parser.parse_args(cli._protect_dash_text(parser, ["fill", "@a:e1", "-x", "--enter"]))
+check("CLI fill -x --enter → ref ve enter korunur",
+      ns_fill.ref == "@a:e1" and ns_fill.text == "-x" and ns_fill.enter is True,
+      repr((ns_fill.ref, ns_fill.text, ns_fill.enter)))
+for argv_ts in (["term-send", "t:1", "-ls", "--key", "Enter"],
+                ["term-send", "t:1", "-ls", "--key=Enter"]):
+    ns_ts = parser.parse_args(cli._protect_dash_text(parser, argv_ts))
+    check(f"CLI {' '.join(argv_ts)} → ref/enter/key korunur",
+          ns_ts.ref == "t:1" and ns_ts.text == "-ls" and ns_ts.enter is False and ns_ts.key == ["Enter"],
+          repr((ns_ts.ref, ns_ts.text, ns_ts.enter, ns_ts.key)))
 
 # ------------------------------- yedek ekran görüntüsünde HiDPI ölçek/orijin
 from computer_use_linux.desktop import ComputerUseLinux  # noqa: E402
