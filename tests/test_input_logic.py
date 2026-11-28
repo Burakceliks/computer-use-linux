@@ -83,6 +83,22 @@ for argv, want in ((["type", "-hello"], ("-hello", None)),
     got = (ns.text, getattr(ns, "enter", None))
     check(f"CLI {' '.join(argv)} → metin {want[0]!r}", got == want, str(got))
 
+# ------------------------------- yedek ekran görüntüsünde HiDPI ölçek/orijin
+from computer_use_linux.desktop import ComputerUseLinux  # noqa: E402
+from computer_use_linux.models import Screenshot  # noqa: E402
+
+nr = ComputerUseLinux.__new__(ComputerUseLinux)
+nr.screens = lambda: [{"name": "A", "x": -1920, "y": 0, "w": 1920, "h": 1080},
+                      {"name": "B", "x": 0, "y": 0, "w": 1280, "h": 1080}]
+sh = nr._fit_geometry(Screenshot("p", 6400, 2160))
+check("yedek araç: 2x HiDPI + negatif orijin türetilir",
+      sh.scale == 2.0 and sh.origin == (-1920, 0) and sh.to_screen(6400, 2160) == (1280, 1080),
+      f"{sh.scale} {sh.origin}")
+sh = nr._fit_geometry(Screenshot("p", 800, 600))
+check("masaüstüyle orantısız görüntüye dokunulmaz", sh.scale == 1.0 and sh.origin == (0, 0))
+sh = nr._fit_geometry(Screenshot("p", 100, 100, scale=1.5, origin=(5, 5)))
+check("arka ucun bildirdiği ölçek korunur", sh.scale == 1.5 and sh.origin == (5, 5))
+
 # --------------------------------------- servis: kod değişince kendini kapatır
 import subprocess  # noqa: E402
 import time  # noqa: E402

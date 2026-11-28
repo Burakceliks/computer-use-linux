@@ -840,6 +840,30 @@ class ComputerUseLinux:
         names = ", ".join(f"{i}={s.get('name', '?')}" for i, s in enumerate(scr)) or "yok"
         raise ValueError(f"ekran bulunamadı: {screen} (ekranlar: {names})")
 
+    def _fit_geometry(self, shot: Screenshot) -> Screenshot:
+        """Tüm masaüstünü yakalayan yedek araçlar (portal, spectacle, grim…)
+        ölçek ve orijin bildirmez (1.0, (0,0)). Ekran listesinden türet:
+        orijin = en sol-üst ekranın köşesi, ölçek = görüntü genişliği /
+        masaüstünün mantıksal genişliği. Yoksa HiDPI'da ya da negatif
+        orijinli çoklu ekranda --from-shot ve kırpma yanlış piksele gider."""
+        if shot.scale != 1.0 or tuple(shot.origin) != (0, 0):
+            return shot                         # arka uç zaten biliyor
+        scr = [s for s in self.screens() if s.get("w") and s.get("h")]
+        if not scr:
+            return shot
+        x0 = min(int(s["x"]) for s in scr)
+        y0 = min(int(s["y"]) for s in scr)
+        lw = max(int(s["x"]) + int(s["w"]) for s in scr) - x0
+        lh = max(int(s["y"]) + int(s["h"]) for s in scr) - y0
+        if lw <= 0 or lh <= 0:
+            return shot
+        sx, sy = shot.width / lw, shot.height / lh
+        if abs(sx - sy) > 0.02:
+            return shot                         # tüm masaüstü değil (ör. tek pencere): dokunma
+        shot.scale = round(sx, 4)
+        shot.origin = (x0, y0)
+        return shot
+
     def _screenshot(self, path, window_ref, max_width, screen=None, region=None) -> Screenshot:
         path = os.path.abspath(path or _shot_file("png"))
         wbounds = None
@@ -876,7 +900,7 @@ class ComputerUseLinux:
                               backend="pipewire", scale=scale, origin=origin,
                               display=os.environ.get("WAYLAND_DISPLAY"))
         else:
-            shot = self.desktop.screenshot(path)
+            shot = self._fit_geometry(self.desktop.screenshot(path))
         crop = None
         if wbounds:
             # ekran koordinatı → görüntü pikseli (orijin ve ölçek platformdan gelir)
