@@ -75,7 +75,7 @@ durur. Böylece **tool-calling desteği olmayan modeller bile ajan olur.**
 | `CUL_TOKEN` / `CUL_TOKEN_FILE` | HTTP adaptörü için Bearer token (veya onu içeren dosya) |
 | `PYTHONPATH` | wrapper'lar otomatik ayarlar; elle kullanımda `core/` ekle |
 | `CUL_SERVICE` | `0`: CLI arka plan servisini kullanma; `1`: macOS/Windows'ta da aç (Linux'ta varsayılan açık) |
-| `CUL_SERVICE_IDLE` | servis bu kadar sn boşta kalınca kapanır (varsayılan 600) |
+| `CUL_SERVICE_IDLE` | servis bu kadar sn boşta kalınca kapanır (varsayılan 300; `--agent` ile adlı ajanlarda 120) |
 | `CUL_STRICT` | `1`: ref hızlı yolunu kapat, her eylemde tüm ağacı oku (ikiz öğe denetimi) |
 | `CUL_TRACE` | `1`: her adımın süresi stderr'e |
 | `CUL_CURSOR_MS` | ajan imlecinin süzülme süresi (varsayılan 80; tık beklemez) |

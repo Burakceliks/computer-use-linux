@@ -74,14 +74,25 @@ def _get_nr(long_lived: bool = False):
     return ComputerUseLinux(long_lived=long_lived)
 
 
+# JSON çıktısının okuyucusu genelde bir model: girinti ve boşluklar token
+# harcar (observe --json ~%30 daha uzundu). Tek satır, sıkı ayraç. İnsan için
+# girintili: CUL_JSON_INDENT=2.
+def _jfmt() -> dict:
+    """Her çağrıda okunur: servis isteği CUL_* ortamını istemciden alır."""
+    ind = os.environ.get("CUL_JSON_INDENT", "")
+    if ind.isdigit():
+        return {"ensure_ascii": False, "indent": int(ind)}
+    return {"ensure_ascii": False, "separators": (",", ":")}
+
+
 def _out(obj, as_json: bool, text_render=None) -> None:
     if as_json:
-        print(json.dumps(obj, ensure_ascii=False, indent=2))
+        print(json.dumps(obj, **_jfmt()))
     else:
         if text_render is not None:
             print(text_render)
         elif isinstance(obj, (dict, list)):
-            print(json.dumps(obj, ensure_ascii=False, indent=2))
+            print(json.dumps(obj, **_jfmt()))
         else:
             print(obj)
 
@@ -176,7 +187,7 @@ def cmd_tree(nr, a) -> None:
         _out({"error": str(e), **({"code": code} if code else {})}, a.json, f"hata: {e}")
         raise SystemExit(1)
     if a.json:
-        print(json.dumps({"window": ref, "tree": txt}, ensure_ascii=False, indent=2))
+        print(json.dumps({"window": ref, "tree": txt}, **_jfmt()))
     else:
         print(txt)
 
@@ -873,7 +884,7 @@ def _with_after(nr, args) -> None:
             obj = {"result": obj}
         if after is not None:
             obj["after"] = after
-        print(json.dumps(obj, ensure_ascii=False, indent=2))
+        print(json.dumps(obj, **_jfmt()))
     else:
         sys.stdout.write(text)
         if after is not None:
@@ -960,6 +971,20 @@ def _code_stamp() -> str:
 
 
 _STAMP_CHECK = 30.0   # sn: servis bu aralıkla kod değişikliğini yoklar
+# Büyük tampon (kare, ağaç) üreten komutlar: ardından boş belleği işletim sistemine ver.
+_HEAVY = {"screenshot", "tree", "find", "observe", "wait", "do", "screen"}
+
+
+def _trim() -> None:
+    """glibc serbest kalan yığını tutar (tam masaüstü karesi onlarca MB);
+    uzun ömürlü serviste RSS şişmesin diye geri verdir. glibc yoksa sessiz."""
+    import gc
+    gc.collect()
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass
 
 
 def _service_path() -> str:
@@ -1049,10 +1074,13 @@ def _serve(path: str) -> int:
         os.umask(old)
     os.chmod(path, 0o600)
     srv.listen(16)
+    # Boşta kapanma: soğuk başlangıç yalnızca ~30-40 ms pahalı, ama her canlı
+    # servis 30-80 MB tutar. Adlı (alt) ajanların servisi iş bitince hızla gitsin.
+    default_idle = "120" if os.environ.get("CUL_AGENT", "").strip() else "300"
     try:
-        idle = float(os.environ.get("CUL_SERVICE_IDLE", "600"))
+        idle = float(os.environ.get("CUL_SERVICE_IDLE", default_idle))
     except ValueError:
-        idle = 600.0
+        idle = float(default_idle)
     # Kısa aralıklarla uyan: hem boşta kalma süresini hem kod değişikliğini
     # yokla. Kod değişince yeni imzalı servis başlar; eskisi 10 dk yaşamaya
     # devam ederse KWin'deki izleyici betikleri birikir ve KWin betik
@@ -1121,6 +1149,8 @@ def _serve(path: str) -> int:
                     conn.sendall(json.dumps(reply, ensure_ascii=False).encode() + b"\n")
                 except OSError:
                     pass
+            if _HEAVY & set(req.get("argv") or []):
+                _trim()                         # yanıt gitti, bağlantı kapandı: istemci beklemez
     finally:
         try:
             os.unlink(path)

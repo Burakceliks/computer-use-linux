@@ -27,6 +27,8 @@ seat seat0 hide_cursor 0
 CONF
 
 cleanup() {
+    # testlerin başlattığı servis/imleç süreçleri (yolları $ROOT altında) sandbox'la ölsün
+    pkill -f -- "$ROOT/" 2>/dev/null || true
     [[ -n "${SWAY_PID:-}" ]] && kill "$SWAY_PID" 2>/dev/null
     wait 2>/dev/null || true
     fusermount3 -u "$ROOT/run/doc" 2>/dev/null || fusermount -u "$ROOT/run/doc" 2>/dev/null || true

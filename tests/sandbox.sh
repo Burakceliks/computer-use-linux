@@ -29,6 +29,8 @@ dbus-update-activation-environment XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME
 
 pids=()
 cleanup() {
+    # testlerin başlattığı servis/imleç süreçleri (yolları $ROOT altında) sandbox'la ölsün
+    pkill -f -- "$ROOT/" 2>/dev/null || true
     for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done
     wait 2>/dev/null || true
     fusermount3 -u "$ROOT/run/doc" 2>/dev/null || true
