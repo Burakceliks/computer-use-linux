@@ -802,12 +802,22 @@ class ComputerUseLinux:
         with trace.span("screenshot"), self._scope():
             return self._screenshot(path, window_ref, max_width, screen, region)
 
+    SCREENS_TTL = 5.0   # sn: monitör düzeni nadiren değişir; her karede KWin betiği (~30 ms) koşmasın
+
     def screens(self) -> list[dict]:
-        """Monitörler: [{name, x, y, w, h}]; platform bilmiyorsa []."""
+        """Monitörler: [{name, x, y, w, h}]; platform bilmiyorsa []. Uzun ömürlü
+        serviste SCREENS_TTL boyunca önbellekte tutulur."""
+        cached = getattr(self, "_screens_cache", None)
+        now = time.monotonic()
+        if cached is not None and now - cached[0] < self.SCREENS_TTL:
+            return list(cached[1])
         try:
-            return list(self.desktop.screens())
+            scr = list(self.desktop.screens())
         except Exception:
             return []
+        if scr:
+            self._screens_cache = (now, scr)
+        return list(scr)
 
     def _pick_screen(self, screen: str) -> Optional[dict]:
         """Ekran seçimi. None: tüm masaüstü (tek ekran, ekran bilinmiyor ya da "all")."""
