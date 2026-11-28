@@ -95,6 +95,7 @@ def main() -> int:
         check("sessions() liste döner", lambda: (
             isinstance(nr.sessions(), list)
             or (_ for _ in ()).throw(AssertionError())))
+        nr.cleanup()            # kendi açtığı "smoke" oturumunu kapat: kullanıcının tmux'unda iz kalmasın
         try:
             tui.close()
         except Exception:
