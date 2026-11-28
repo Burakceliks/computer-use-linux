@@ -18,6 +18,10 @@ export PYTHONPATH="$ROOT/core:$ROOT/adapters/cli:\$PYTHONPATH"
 exec python3 "$ROOT/adapters/cli/computer_use_linux_cli.py" "\$@"
 EOF
 chmod +x "$BIN/computer-use-linux"
+# kısa ad (ajan komutlarında daha az token); başka bir 'cul' varsa dokunma
+if [[ ! -e "$BIN/cul" ]] && ! command -v cul >/dev/null 2>&1; then
+    ln -s computer-use-linux "$BIN/cul"
+fi
 
 # --- wrapper: computer-use-linux-agent (metin protokolü) ---
 cat > "$BIN/computer-use-linux-agent" <<EOF

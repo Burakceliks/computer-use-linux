@@ -27,6 +27,21 @@ _nr: Any = None
 # Araçlar iş parçacığı havuzunda çalışabilir; çekirdek (AT-SPI, D-Bus, X)
 # iş parçacığı güvenli değil — çağrılar sırayla. RLock: batch iç içe çağırır.
 _lock = threading.RLock()
+_depth = threading.local()      # iç içe araç çağrısı derinliği (batch, takma adlar)
+
+
+def _compact(result: Any) -> Any:
+    """En dış araç sonucunu tek satırlık JSON metnine çevir. SDK sözlük/liste
+    sonucunu girintili (indent=2) yazar ve listedeki her öğeyi ayrı içerik
+    bloğu yapar: modele giden token boşa artar. Görsel içeren sonuçlar
+    (cul_screenshot) olduğu gibi kalır."""
+    if isinstance(result, (str, bytes)) or result is None:
+        return result
+    if isinstance(result, (list, tuple)) and any(
+            type(x).__name__ in ("Image", "Audio") or hasattr(x, "to_image_content") for x in result):
+        return result
+    import json
+    return json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str)
 
 
 def _get_desktop():
@@ -51,9 +66,12 @@ def _tool_errors(fn):
 
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
+        outer = not getattr(_depth, "n", 0)
+        _depth.n = getattr(_depth, "n", 0) + 1
         try:
             with _lock:
-                return fn(*args, **kwargs)
+                result = fn(*args, **kwargs)
+            return _compact(result) if outer else result   # iç çağrı ham değeri alır
         except ToolError:
             raise
         except Exception as exc:
@@ -62,6 +80,8 @@ def _tool_errors(fn):
             if getattr(exc, "code", None):
                 err.code = exc.code             # cul_batch adım sonucunda makine-okunur kod
             raise err from None
+        finally:
+            _depth.n -= 1
 
     return wrapper
 
@@ -89,7 +109,7 @@ mcp = MCPServer(
 
 
 # ------------------------------------------------------------------ GUI tools
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_capabilities() -> dict:
     """Report which backends (GUI, TUI) are available and what they can do.
@@ -100,7 +120,7 @@ def cul_capabilities() -> dict:
     return _get_desktop().capabilities()
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_observe(window_ref: str = "") -> dict:
     """One-shot snapshot: every window on screen and every open terminal.
@@ -125,7 +145,7 @@ def cul_observe(window_ref: str = "") -> dict:
     return snap
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_windows() -> list[dict]:
     """List every window on screen (KWin) with refs like win:{...}.
@@ -137,7 +157,7 @@ def cul_windows() -> list[dict]:
     return [w.to_dict() for w in _get_desktop().windows()]
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_window_action(ref: str, action: str) -> bool:
     """Act on a window: action is 'activate' (raise + focus), 'minimize' or 'close'.
@@ -148,7 +168,7 @@ def cul_window_action(ref: str, action: str) -> bool:
     return bool(_get_desktop().window_action(ref, action))
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_launch(argv: list[str], wait: float = 15.0) -> dict:
     """Start a program with accessibility switched on and return its new window.
@@ -163,7 +183,7 @@ def cul_launch(argv: list[str], wait: float = 15.0) -> dict:
     return _get_desktop().launch(list(argv), wait)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_tree(window_ref: str = "", interactive: bool = False, root: str = "") -> str:
     """Snapshot a window's accessibility tree as indented readable text.
@@ -183,7 +203,7 @@ def cul_tree(window_ref: str = "", interactive: bool = False, root: str = "") ->
                                  root=root or None)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_find(query: str, window_ref: str = "") -> list[dict]:
     """Search the accessibility tree for elements whose name or value matches.
@@ -195,7 +215,7 @@ def cul_find(query: str, window_ref: str = "") -> list[dict]:
     return [e.to_dict() for e in _get_desktop().find(query, window_ref or None)]
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_click(ref: str) -> bool:
     """Press the UI element referenced by ref (from cul_find / cul_tree).
@@ -206,7 +226,7 @@ def cul_click(ref: str) -> bool:
     return bool(_get_desktop().click(ref))
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_click_at(x: float, y: float, button: str = "left", double: bool = False,
                        from_screenshot: bool = True) -> dict:
@@ -223,7 +243,7 @@ def cul_click_at(x: float, y: float, button: str = "left", double: bool = False,
     return {"ok": True, "clicked": [sx, sy], "button": button, "double": double}
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_cursor(x: Optional[float] = None, y: Optional[float] = None,
                      hide: bool = False, from_screenshot: bool = True) -> dict:
@@ -244,7 +264,7 @@ def cul_cursor(x: Optional[float] = None, y: Optional[float] = None,
     return {"ok": bool(nr.cursor(sx, sy)), "at": [sx, sy]}
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_scroll(steps: int, x: Optional[float] = None, y: Optional[float] = None,
                      from_screenshot: bool = True, horizontal: int = 0) -> bool:
@@ -259,7 +279,7 @@ def cul_scroll(steps: int, x: Optional[float] = None, y: Optional[float] = None,
     return bool(nr.scroll(steps, horizontal, at=at))
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_drag(x1: float, y1: float, x2: float, y2: float,
                    from_screenshot: bool = True) -> bool:
@@ -270,7 +290,7 @@ def cul_drag(x1: float, y1: float, x2: float, y2: float,
     return bool(nr.drag(a[0], a[1], b[0], b[1]))
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_set_text(ref: str, text: str) -> bool:
     """Replace the text of an editable element (entry, text field, combo box).
@@ -281,7 +301,7 @@ def cul_set_text(ref: str, text: str) -> bool:
     return bool(_get_desktop().set_text(ref, text))
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_key(combo: str, window_ref: str = "") -> bool:
     """Press a key combination in the focused window.
@@ -293,7 +313,7 @@ def cul_key(combo: str, window_ref: str = "") -> bool:
     return bool(_get_desktop().key(combo, window_ref=window_ref or None))
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_type(text: str, window_ref: str = "") -> bool:
     """Type text into the focused window, exactly as given (any language, newlines included).
@@ -306,7 +326,7 @@ def cul_type(text: str, window_ref: str = "") -> bool:
     return bool(_get_desktop().type_text(text, window_ref=window_ref or None))
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_screenshot(window_ref: str = "", max_width: int = 1568, screen: str = "active",
                    region: list[float] | None = None) -> list:
@@ -331,7 +351,7 @@ def cul_screenshot(window_ref: str = "", max_width: int = 1568, screen: str = "a
 
 
 # --------------------------------------------------------- desktop terminals
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_terminals() -> list[dict]:
     """List terminals already open on the desktop (Konsole tabs, tmux panes).
@@ -343,7 +363,7 @@ def cul_terminals() -> list[dict]:
     return _get_desktop().terminals()
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_terminal_read(ref: str, history: int = 0) -> str:
     """Read what a desktop terminal currently shows, as plain text.
@@ -354,7 +374,7 @@ def cul_terminal_read(ref: str, history: int = 0) -> str:
     return _get_desktop().terminal_read(ref, history)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_terminal_send(ref: str, text: str = "", enter: bool = False,
                             keys: list[str] | None = None) -> bool:
@@ -368,7 +388,7 @@ def cul_terminal_send(ref: str, text: str = "", enter: bool = False,
 
 
 # ------------------------------------------- Computer Use Linux-owned tmux sessions
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_run(command: str, session: str = "default", timeout: float = 30.0) -> dict:
     """Run a shell command in a persistent terminal session and return its result.
@@ -380,7 +400,7 @@ def cul_run(command: str, session: str = "default", timeout: float = 30.0) -> di
     return _get_desktop().run(command, session, timeout).to_dict()
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_read_screen(session: str = "default") -> str:
     """Read the current visible screen content of a terminal session as text.
@@ -392,7 +412,7 @@ def cul_read_screen(session: str = "default") -> str:
     return _get_desktop().read_screen(session)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_send_keys(keys: str, session: str = "default") -> bool:
     """Send raw keystrokes to a terminal session (tmux send-keys syntax).
@@ -404,7 +424,7 @@ def cul_send_keys(keys: str, session: str = "default") -> bool:
     return bool(_get_desktop().send_keys(keys, session))
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_sessions() -> list[str]:
     """List the names of all live terminal sessions managed by Computer Use Linux.
@@ -415,7 +435,7 @@ def cul_sessions() -> list[str]:
     return [str(s) for s in _get_desktop().sessions()]
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_cleanup() -> list[str]:
     """Close the terminal sessions YOU created with cul_run (never the user's
@@ -424,7 +444,7 @@ def cul_cleanup() -> list[str]:
 
 
 # ------------------------------------------------------------ fast paths
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_click_text(text: str, window_ref: str = "", role: str = "",
                          exact: bool = False) -> dict:
@@ -439,14 +459,14 @@ def cul_click_text(text: str, window_ref: str = "", role: str = "",
                                        role=role or None, exact=exact)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_fill(ref: str, text: str, enter: bool = False) -> bool:
     """Replace a field's text (like cul_set_text) and optionally press Enter in it."""
     return bool(_get_desktop().fill(ref, text, enter=enter))
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_wait(element: str = "", window_title: str = "", gone: str = "",
                    window_ref: str = "", timeout: float = 10.0) -> dict:
@@ -462,7 +482,7 @@ def cul_wait(element: str = "", window_title: str = "", gone: str = "",
                                      timeout=timeout)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_after(window_ref: str = "") -> str:
     """What changed in a window since its last snapshot: '+' new elements (with
@@ -471,14 +491,14 @@ def cul_after(window_ref: str = "") -> str:
 
 
 # Eski adlar: istemciler bozulmasın diye takma ad olarak kalır (yeni ad: cul_*).
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def computer_use_linux_click(ref: str) -> bool:
     """Alias of cul_click (kept for compatibility; prefer cul_click)."""
     return cul_click(ref)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def computer_use_linux_click_at(x: float, y: float, button: str = "left", double: bool = False,
                                 from_screenshot: bool = True) -> dict:
@@ -486,7 +506,7 @@ def computer_use_linux_click_at(x: float, y: float, button: str = "left", double
     return cul_click_at(x, y, button=button, double=double, from_screenshot=from_screenshot)
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def computer_use_linux_click_text(text: str, window_ref: str = "", role: str = "",
                                   exact: bool = False) -> dict:
@@ -516,7 +536,7 @@ _BATCH_TOOLS = {
 }
 
 
-@mcp.tool()
+@mcp.tool(structured_output=False)
 @_tool_errors
 def cul_batch(steps: list[dict], after: bool = True) -> dict:
     """Run several actions in ONE call, in order; stop at the first failure.
@@ -564,16 +584,16 @@ def cul_batch(steps: list[dict], after: bool = True) -> dict:
 # Each read is live: it queries the desktop at the moment of the read.
 @mcp.resource("cul://windows", name="windows", mime_type="application/json",
               description="Every window on screen: ref, title, app, pid, bounds, focused.")
-def resource_windows() -> list[dict]:
+def resource_windows() -> str:
     with _lock:
-        return [w.to_dict() for w in _get_desktop().windows()]
+        return _compact([w.to_dict() for w in _get_desktop().windows()])
 
 
 @mcp.resource("cul://terminals", name="terminals", mime_type="application/json",
               description="Terminals open on the desktop (Konsole tabs, tmux panes, consoles).")
-def resource_terminals() -> list[dict]:
+def resource_terminals() -> str:
     with _lock:
-        return _get_desktop().terminals()
+        return _compact(_get_desktop().terminals())
 
 
 @mcp.resource("cul://tree/{ref}", name="tree", mime_type="text/plain",
@@ -594,6 +614,29 @@ def _resource_tree(ref: str) -> str:
             raise ValueError("no window on screen")
         ref = target.ref
     return nr.tree(ref)
+
+
+def _strip_titles(node: Any) -> Any:
+    """Pydantic şemaya her parametre için "title" ekler ("Ref", "Window Ref"…):
+    modele hiçbir şey anlatmaz, her oturumda araç listesinde token harcar.
+    "properties" altındaki adlara dokunulmaz (bir parametrenin adı 'title' olabilir)."""
+    if isinstance(node, dict):
+        return {k: _strip_titles(v) for k, v in node.items()
+                if not (k == "title" and isinstance(v, str))}
+    if isinstance(node, list):
+        return [_strip_titles(v) for v in node]
+    return node
+
+
+def _slim_schemas() -> None:
+    for tool in mcp._tool_manager._tools.values():
+        props = tool.parameters.get("properties", {})
+        slim = _strip_titles({k: v for k, v in tool.parameters.items() if k != "properties"})
+        slim["properties"] = {name: _strip_titles(spec) for name, spec in props.items()}
+        tool.parameters = slim
+
+
+_slim_schemas()
 
 
 def main() -> None:

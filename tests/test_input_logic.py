@@ -137,12 +137,15 @@ if mcp_srv is not None:
     fake = _FakeNr()
     with mock.patch.object(mcp_srv, "_get_desktop", lambda: fake):
         check("MCP eski ad takma ad olarak çalışır",
-              mcp_srv.computer_use_linux_click("@a:e1") is True and fake.clicked[-1] == "@a:e1")
-        r = mcp_srv.cul_click_at(10, 20)
+              json.loads(mcp_srv.computer_use_linux_click("@a:e1")) is True and fake.clicked[-1] == "@a:e1")
+        raw = mcp_srv.cul_click_at(10, 20)
+        check("MCP sonucu tek satır sıkı JSON (girinti yok)",
+              isinstance(raw, str) and "\n" not in raw and ": " not in raw, repr(raw)[:80])
+        r = json.loads(raw)
         check("MCP cul_click_at 'ok' alanı döner", r.get("ok") is True and r["clicked"] == [10, 20], str(r))
         mcp_srv.cul_scroll(2, horizontal=-3)
         check("MCP yatay kaydırma", fake.scrolled[-1] == (2, -3, None), str(fake.scrolled))
-        b = mcp_srv.cul_batch([{"tool": "click", "args": {"ref": "bayat"}}], after=False)
+        b = json.loads(mcp_srv.cul_batch([{"tool": "click", "args": {"ref": "bayat"}}], after=False))
         step = b["steps"][0] if "steps" in b else b
         check("MCP batch hatası kodu taşır (HTTP ile aynı)",
               step.get("code") == "STALE_REF", str(b)[:120])

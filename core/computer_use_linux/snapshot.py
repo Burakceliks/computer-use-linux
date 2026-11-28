@@ -89,7 +89,7 @@ def is_snapshot_ref(ref: str) -> bool:
 def _split(ref: str) -> Optional[tuple[str, str]]:
     body = ref[1:] if ref.startswith("@") else ref
     sid, sep, eid = body.partition(":")
-    if (sep and len(sid) == 9 and sid[0] == "s" and eid[:1] == "e"
+    if (sep and len(sid) in (SID_LEN + 1, 9) and sid[0] == "s" and eid[:1] == "e"
             and eid[1:].isdigit() and all(c in _ALPHABET for c in sid)):
         return sid, eid
     return None
@@ -184,7 +184,16 @@ def store_dir() -> str:
     return d
 
 
-def _new_sid() -> str:
+SID_LEN = 5          # "s" + 5 karakter: 36^5 ≈ 60 M; her satırdaki ref kısa = daha az token
+
+
+def _new_sid(d: Optional[str] = None) -> str:
+    """Yeni kimlik; diskte duran anlık görüntülerle asla çakışmaz (çakışırsa
+    yeniden üretilir). Eski 8 karakterli kimlikler okunmaya devam eder."""
+    for _ in range(64):
+        sid = "s" + "".join(secrets.choice(_ALPHABET) for _ in range(SID_LEN))
+        if d is None or not os.path.exists(os.path.join(d, f"{sid}.json")):
+            return sid
     return "s" + "".join(secrets.choice(_ALPHABET) for _ in range(8))
 
 
@@ -210,7 +219,8 @@ def window_identity(root: Element, windows: list[Window]) -> WindowIdentity:
 
 def take(root: Element, windows: list[Window]) -> Snapshot:
     """Okunmuş bir pencere ağacından anlık görüntü üret ve diske yaz."""
-    sid = _new_sid()
+    d = store_dir()
+    sid = _new_sid(d)
     ident = window_identity(root, windows)
     order, groups = _index(root)
     entries: dict[str, dict] = {}
@@ -229,7 +239,6 @@ def take(root: Element, windows: list[Window]) -> Snapshot:
         }
         refs[node.ref] = f"@{sid}:{eid}"
     snap = Snapshot(sid=sid, window=ident, entries=entries, root=root, refs=refs)
-    d = store_dir()
     tmp = os.path.join(d, f".{sid}.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"sid": sid, "created": snap.created, "window": ident.to_dict(),
