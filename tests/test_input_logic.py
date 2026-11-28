@@ -69,6 +69,20 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"CUL_HOM
     except Exception as e:
         check("bozuk renk kaydı slot()'u düşürmez", False, repr(e))
 
+# ------------------------------------------------- CLI: '-' ile başlayan metin
+sys.path.insert(0, os.path.join(HERE, "..", "adapters", "cli"))
+import computer_use_linux_cli as cli  # noqa: E402
+
+parser = cli.build_parser()
+for argv, want in ((["type", "-hello"], ("-hello", None)),
+                   (["fill", "@a:e1", "-x", "--enter"], ("-x", True)),
+                   (["term-send", "t:1", "-ls", "--key", "Enter"], ("-ls", False)),
+                   (["type", "--", "-z"], ("-z", None)),
+                   (["type", "-rf", "--window", "win:{1}"], ("-rf", None))):
+    ns = parser.parse_args(cli._protect_dash_text(parser, argv))
+    got = (ns.text, getattr(ns, "enter", None))
+    check(f"CLI {' '.join(argv)} → metin {want[0]!r}", got == want, str(got))
+
 ok = sum(1 for _, o in results if o)
 print(f"GİRİŞ MANTIĞI: {ok} geçti, {len(results) - ok} başarısız")
 sys.exit(0 if ok == len(results) else 1)

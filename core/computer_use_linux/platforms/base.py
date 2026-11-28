@@ -215,7 +215,28 @@ def runtime_dir() -> str:
         except Exception:
             user = "user"
         d = os.path.join(tempfile.gettempdir(), f"computer-use-linux-{user}")
+        return private_dir(d)
     os.makedirs(d, exist_ok=True)
+    return d
+
+
+def private_dir(d: str) -> str:
+    """Paylaşılan /tmp altındaki dizini güvenle hazırla: yoksa 0700 oluştur;
+    varsa sembolik bağ olmamalı, bizim olmalı, başkasına açık olmamalı.
+    (Başka bir yerel kullanıcı öngörülebilir adı önceden alıp soketleri
+    taklit etmesin, ekran görüntülerini okumasın.)"""
+    import stat
+    try:
+        os.mkdir(d, 0o700)
+    except FileExistsError:
+        pass
+    st = os.lstat(d)
+    if not stat.S_ISDIR(st.st_mode):
+        raise RuntimeError(f"güvensiz çalışma dizini (dizin değil ya da bağ): {d}")
+    if hasattr(os, "getuid") and st.st_uid != os.getuid():
+        raise RuntimeError(f"güvensiz çalışma dizini (başka kullanıcıya ait): {d}")
+    if os.name != "nt" and stat.S_IMODE(st.st_mode) & 0o077:
+        os.chmod(d, 0o700)
     return d
 
 

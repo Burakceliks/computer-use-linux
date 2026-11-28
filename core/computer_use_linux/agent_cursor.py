@@ -309,9 +309,16 @@ def _agent_suffix() -> str:
 
 def sock_path() -> str:
     """POSIX Unix soketi (CUL_CURSOR_SOCK ile değiştirilebilir)."""
+    if os.environ.get("CUL_CURSOR_SOCK"):
+        return os.environ["CUL_CURSOR_SOCK"]
+    try:
+        from .platforms.base import runtime_dir
+    except ImportError:                       # betik olarak çalıştırıldı
+        from computer_use_linux.platforms.base import runtime_dir
+    # Kullanıcıya özel dizin (XDG_RUNTIME_DIR ya da güvenli /tmp yedeği): /tmp'de
+    # öngörülebilir ad başka bir kullanıcıca önceden alınabiliyordu.
     uid = os.getuid() if hasattr(os, "getuid") else _user()
-    return os.environ.get("CUL_CURSOR_SOCK",
-                          f"/tmp/computer-use-linux-cursor-{uid}-{PROTO}{_agent_suffix()}.sock")
+    return os.path.join(runtime_dir(), f"computer-use-linux-cursor-{uid}-{PROTO}{_agent_suffix()}.sock")
 
 
 def endpoint_file() -> str:
@@ -364,7 +371,11 @@ def _listen() -> tuple[socket.socket, str]:
         except OSError:
             pass
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    srv.bind(path)
+    old = os.umask(0o177)                   # bind→chmod arasında başkasına açık kalmasın
+    try:
+        srv.bind(path)
+    finally:
+        os.umask(old)
     os.chmod(path, 0o600)
     srv.listen(8)
     return srv, ""

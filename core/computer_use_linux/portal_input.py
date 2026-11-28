@@ -36,7 +36,26 @@ import sys
 import time
 from typing import Optional
 
-RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/computer-use-linux-{os.getuid()}"
+def _runtime() -> str:
+    d = os.environ.get("XDG_RUNTIME_DIR")
+    if d:
+        return d
+    # /tmp yedeği: öngörülebilir ad başka kullanıcıca önceden alınmış olabilir
+    import stat
+    d = f"/tmp/computer-use-linux-{os.getuid()}"
+    try:
+        os.mkdir(d, 0o700)
+    except FileExistsError:
+        pass
+    st = os.lstat(d)
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid():
+        raise RuntimeError(f"güvensiz çalışma dizini: {d}")
+    if stat.S_IMODE(st.st_mode) & 0o077:
+        os.chmod(d, 0o700)
+    return d
+
+
+RUNTIME = _runtime()
 SOCK = os.environ.get("CUL_INPUT_SOCK", os.path.join(RUNTIME, "computer-use-linux-input.sock"))
 STATE_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
                          "computer-use-linux")
@@ -745,7 +764,11 @@ def serve() -> int:
         os.unlink(SOCK)
     os.makedirs(os.path.dirname(SOCK), exist_ok=True)
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    srv.bind(SOCK)
+    old = os.umask(0o177)          # bind anında bile başkasına açık olmasın (bind→chmod yarışı)
+    try:
+        srv.bind(SOCK)
+    finally:
+        os.umask(old)
     os.chmod(SOCK, 0o600)
     srv.listen(8)
     loop = GLib.MainLoop()

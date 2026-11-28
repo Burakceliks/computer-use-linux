@@ -316,6 +316,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(404, {"error": "önce POST /screenshot"})
             with open(shot.path, "rb") as f:
                 data = f.read()
+            if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+                # kayıt dosyası değiştirilmiş olabilir: PNG olmayan dosyayı asla sunma
+                return self._send(404, {"error": "son ekran görüntüsü PNG değil"})
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
             self.send_header("Content-Length", str(len(data)))

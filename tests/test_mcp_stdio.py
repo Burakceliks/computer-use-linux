@@ -75,13 +75,27 @@ def main() -> int:
               f"{len(wins)} pencere")
         terms = json.loads(rpc("resources/read", {"uri": "cul://terminals"})["contents"][0]["text"])
         check("terminals kaynağı liste", isinstance(terms, list), f"{len(terms)} terminal")
-        if wins:
-            enc = urllib.parse.quote(wins[0]["ref"], safe="")
-            tree = rpc("resources/read", {"uri": f"cul://tree/{enc}"})["contents"][0]
+        # Erişilebilirlik ağacı yayınlamayan pencereler olabilir (canlı masaüstü):
+        # ağacı okunan ilk pencereyle dene, hiçbiri yoksa atla — çökme.
+        tree = None
+        for w in wins:
+            enc = urllib.parse.quote(w["ref"], safe="")
+            try:
+                tree = rpc("resources/read", {"uri": f"cul://tree/{enc}"})["contents"][0]
+                break
+            except RuntimeError:
+                continue
+        if tree is not None:
             check("tree kaynağı (yüzde kodlu win ref)", tree["text"].startswith("["),
                   tree["text"].splitlines()[0][:60])
-            foc = rpc("resources/read", {"uri": "cul://tree/focused"})["contents"][0]
-            check("tree/focused etkin pencereyi verir", foc["text"].startswith("["))
+        elif wins:
+            print("  ⊘ tree kaynağı: hiçbir pencere ağaç yayınlamıyor — atlandı")
+        if wins:
+            try:
+                foc = rpc("resources/read", {"uri": "cul://tree/focused"})["contents"][0]
+                check("tree/focused etkin pencereyi verir", foc["text"].startswith("["))
+            except RuntimeError as e:
+                print(f"  ⊘ tree/focused: etkin pencere ağaç yayınlamıyor — atlandı ({str(e)[:50]})")
         try:
             rpc("resources/read", {"uri": "cul://tree/win%3A%7Byok%7D"})
             check("olmayan pencere → hata", False)

@@ -417,8 +417,7 @@ def cmd_cursor(nr, a) -> None:
     """Görünür ajan imlecini (x,y)'ye götür (gerçek tık değil: click X Y)."""
     ok, msg = nr.pointer_available()
     if not ok:
-        _out({"ok": False, "error": msg}, a.json, f"imleç kullanılamaz: {msg}")
-        return
+        raise RuntimeError(f"imleç kullanılamaz: {msg}")   # çıkış kodu 1 (önceden 0'dı)
     # --click eski sürümlerle uyum için kabul edilir ama etkisizdir (tık halkası kaldırıldı).
     nr.cursor_move(a.x, a.y, steps=a.steps, duration=a.duration)
     _out({"ok": True, "x": a.x, "y": a.y}, a.json, f"imleç ({a.x},{a.y}) → taşındı")
@@ -514,7 +513,7 @@ def _run_captured(nr, parser, argv: list[str]) -> tuple[int, str, str]:
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
         try:
-            args = parser.parse_args(argv)
+            args = parser.parse_args(_protect_dash_text(parser, argv))
         except SystemExit as e:
             return (e.code if isinstance(e.code, int) else 2), out.getvalue(), err.getvalue()
         rc = _execute(nr, args)
@@ -769,6 +768,37 @@ def _norm_argv(argv: list[str]) -> list[str]:
     if "--json" in argv[:stop] or (stop == len(argv) and "--json" in argv):
         return ["--json"] + head + tail
     return head + tail
+
+
+# '-' ile başlayan METİN alan komutlar: `type "-rf"` argparse'ta -r bayrağı
+# sanılır (`type -hello` yardımı basıp 0 ile çıkıyordu, hiçbir şey yazılmıyordu).
+_TEXT_CMDS = ("type", "fill", "set-text", "term-send")
+
+
+def _protect_dash_text(parser: argparse.ArgumentParser, argv: list[str]) -> list[str]:
+    """Metin komutunda bayrak olmayan '-…' öğesini `--` sonrasına taşı:
+    `fill REF -x --enter` → `fill REF --enter -- -x`. Bilinen bayraklara ve
+    değer alan bayrakların değerine dokunmaz; `--` zaten varsa olduğu gibi."""
+    try:
+        i = next(k for k, x in enumerate(argv) if x in _TEXT_CMDS)
+    except StopIteration:
+        return argv
+    if "--" in argv[i + 1:]:
+        return argv
+    sub = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    opts = sub.choices[argv[i]]._option_string_actions
+    keep, moved, skip = argv[:i + 1], [], False
+    for x in argv[i + 1:]:
+        if skip:
+            keep.append(x)
+            skip = False
+        elif x.startswith("-") and len(x) > 1 and x.split("=", 1)[0] not in opts:
+            moved.append(x)
+        else:
+            keep.append(x)
+            act = opts.get(x)
+            skip = act is not None and act.nargs != 0
+    return keep + ["--"] + moved if moved else argv
 
 
 def _default_session(args) -> None:
@@ -1176,8 +1206,9 @@ def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["__serve__"]:
         return _serve(argv[1] if len(argv) > 1 else _service_path())
-    argv = _norm_argv(_take_agent(argv))
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    argv = _protect_dash_text(parser, _norm_argv(_take_agent(argv)))
+    args = parser.parse_args(argv)
     if args.cmd == "service":
         return cmd_service(args)
     if (_service_wanted() and args.cmd in SERVICE_CMDS

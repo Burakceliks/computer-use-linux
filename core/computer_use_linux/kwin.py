@@ -213,10 +213,14 @@ def _run_script_impl(js_template: str, timeout: float = 4.0, **fields: str) -> A
             raise RuntimeError("KWin betiği yüklenemedi")
         script = bus.get_object("org.kde.KWin", f"/Scripting/Script{sid}")
         dbus.Interface(script, "org.kde.kwin.Script").run()
-        timer = GLib.timeout_add(int(timeout * 1000), loop.quit)
+        def _expire():
+            box["expired"] = True      # kaynak kendini kaldırır: finally'de yeniden silme
+            loop.quit()
+            return False
+        timer = GLib.timeout_add(int(timeout * 1000), _expire)
         loop.run()
     finally:
-        if timer:
+        if timer and not box.get("expired"):
             GLib.source_remove(timer)
         try:
             scripting.unloadScript(plugin)
