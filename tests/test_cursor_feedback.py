@@ -87,6 +87,67 @@ gui, sent = FakeGui(), []
 check("set_text sonucu doğru", make(gui, sent).set_text("r", "x") is True)
 check("set_text imleci gösterir", sent == FULL, str(sent))
 
+
+
+class FakeDesk:
+    def __init__(self):
+        self.keys, self.typed = [], []
+
+    def select_all_combo(self):
+        return "ctrl+a"
+
+    def key(self, combo):
+        self.keys.append(combo)
+
+    def type_text(self, text):
+        self.typed.append(text)
+
+
+class NoSetGui(FakeGui):
+    """Metni doğrudan yazamayan arka uç: odak + seç + yaz yoluna düşer."""
+    def __init__(self, focus_ok=True):
+        super().__init__()
+        self.focus_ok = focus_ok
+
+    def set_text(self, ref, text):
+        return False
+
+    def focus(self, ref):
+        self.calls.append("focus")
+        return self.focus_ok
+
+
+for gui_ok, label in ((True, "odak var"), (False, "odak yok")):
+    gui, sent, desk = NoSetGui(gui_ok), [], FakeDesk()
+    nr = make(gui, sent)
+    nr.desktop = desk
+    r = nr.set_text("r", "")
+    if gui_ok:
+        check("set_text(\"\") alanı gerçekten temizler", r is True and desk.keys == ["ctrl+a", "delete"],
+              str(desk.keys))
+    else:
+        check("set_text: odak yoksa hiçbir tuş gitmez", r is False and desk.keys == [], str(desk.keys))
+
+
+class FocusOnceGui(NoSetGui):
+    """İlk odak (yazma) başarılı, Enter öncesi ikinci odak başarısız."""
+    def focus(self, ref):
+        self.calls.append("focus")
+        return self.calls.count("focus") == 1
+
+
+gui, sent, desk = FocusOnceGui(), [], FakeDesk()
+nr = make(gui, sent)
+nr.desktop = desk
+check("fill(enter): odak kaybolursa Enter başka denetime gitmez",
+      nr.fill("r", "abc", enter=True) is False and "enter" not in desk.keys, str(desk.keys))
+gui, sent, desk = NoSetGui(), [], FakeDesk()
+nr = make(gui, sent)
+nr.desktop = desk
+check("fill(enter): normal yolda Enter gider",
+      nr.fill("r", "abc", enter=True) is True and desk.keys[-1] == "enter" and desk.typed == ["abc"],
+      str(desk.keys))
+
 check("tek bağlantı; hiçbir yanıt beklenmez (tık imleci beklemez)",
       waits and all(w == 0 for w in waits), str(waits))
 

@@ -78,6 +78,13 @@ def _sess(name: str) -> str:
     return f"={name}"
 
 
+def _posix_shell() -> str:
+    """tmux oturumunun kabuğu: bash (rc dosyaları okunmadan, öngörülebilir
+    istem), yoksa sh. Kullanıcının varsayılan kabuğu POSIX olmayabilir."""
+    bash = shutil.which("bash")
+    return f"{bash} --norc --noprofile" if bash else "sh"
+
+
 def _normalize_session(session: str) -> str:
     """Oturum adını tmux-güvenli hale getir: boşluk/özel karakter -> ``_``.
 
@@ -312,8 +319,10 @@ class TuiBackend(Backend):
         except (subprocess.TimeoutExpired, OSError):
             return False
         try:
+            # Kabuk açıkça POSIX: kullanıcının varsayılan kabuğu fish/nu olabilir ve
+            # `run` yükü ({ …; }; echo $?) orada sözdizimi hatası verir.
             r = self._tmux("new-session", "-d", "-s", name,
-                           "-x", str(self._width), "-y", str(self._height))
+                           "-x", str(self._width), "-y", str(self._height), _posix_shell())
             if r.returncode == 0:
                 self._owned.add(name)
             return r.returncode == 0

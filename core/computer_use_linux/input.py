@@ -64,9 +64,11 @@ def type_text(text: str) -> bool:
     if t.get("ydotool"):
         return _run(["ydotool", "type", "--", text])
     if t.get("dotool"):
+        # dotool satır başına bir komut okur: metindeki satır sonu yeni komut
+        # olurdu ("key super+r" vb. enjeksiyonu). Satırlar ayrı yazılır, araya Enter.
+        script = "\nkey enter\n".join(f"type {line}" for line in text.split("\n")) + "\n"
         try:
-            p = subprocess.run(["dotool"], input=f"type {text}\n".encode(),
-                               timeout=5.0)
+            p = subprocess.run(["dotool"], input=script.encode(), timeout=5.0)
             return p.returncode == 0
         except Exception:
             return False
@@ -76,8 +78,11 @@ def type_text(text: str) -> bool:
 
 
 def _parse_combo(combo: str) -> tuple[list[str], str]:
-    """'ctrl+shift+t' -> (['ctrl','shift'], 't')"""
-    parts = [p.strip().lower() for p in combo.replace(" ", "").split("+") if p.strip()]
+    """'ctrl+shift+t' -> (['ctrl','shift'], 't'); 'ctrl++' -> (['ctrl'], 'plus')"""
+    combo = combo.replace(" ", "")
+    if combo.endswith("++") or combo == "+":        # artı tuşunun kendisi
+        combo = combo[:-1] + "plus"
+    parts = [p.strip().lower() for p in combo.split("+") if p.strip()]
     if not parts:
         return [], ""
     return parts[:-1], parts[-1]
@@ -104,7 +109,11 @@ def key(combo: str) -> bool:
         return _run(["ydotool", "key", seq])
 
     if t.get("xdotool"):
-        seq = "+".join([m for m in mods] + [main])
+        # xdotool X keysym adlarını ister (Return, Escape…); logo → super
+        def xsym(k: str) -> str:
+            v = _KEY_ALIASES.get(k, k)
+            return "super" if v == "logo" else v
+        seq = "+".join([xsym(m) for m in mods] + [xsym(main)])
         return _run(["xdotool", "key", seq])
 
     return False

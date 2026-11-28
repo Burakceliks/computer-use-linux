@@ -525,18 +525,24 @@ class ComputerUseLinux:
                 self.desktop.key(self.desktop.select_all_combo())
                 if text:
                     self.desktop.type_text(text)
+                else:
+                    self.desktop.key("delete")   # boş metin: seçili içeriği gerçekten sil
                 return True
 
     def fill(self, ref: str, text: str, enter: bool = False) -> bool:
-        """set_text + istenirse Enter (odak öğeye alınarak)."""
+        """set_text + istenirse Enter (odak öğeye alınarak). Tek kira altında:
+        arada başka ajan odağı alamaz. Odak alınamazsa Enter gönderilmez
+        (başka bir denetime gitmesin) ve False döner."""
         with self._scope():
-            if not self.set_text(ref, text):
-                return False
-            if enter:
+            if not enter:
+                return self.set_text(ref, text)
+            with self._lease():
+                if not self.set_text(ref, text):
+                    return False
                 bref = self._live(ref, need_enabled=False)
-                with self._lease():
-                    self._gui().focus(bref)
-                    self.desktop.key("enter")
+                if not self._gui().focus(bref):
+                    return False
+                self.desktop.key("enter")
             return True
 
     def click_text(self, text: str, window_ref: Optional[str] = None,

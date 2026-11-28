@@ -68,8 +68,16 @@ _TR = str.maketrans("ıİşŞğĞüÜöÖçÇâÂîÎûÛ", "iissgguuooccaaiiuu"
 
 def clean(name: str) -> str:
     """Dosya adına ve sokete güvenli kısa ad: [a-z0-9_-], en fazla 24 karakter.
-    Türkçe harfler ASCII karşılığına çevrilir (Kırmızı → kirmizi)."""
-    return _NAME.sub("-", (name or "").strip().translate(_TR).lower()).strip("-")[:24]
+    Türkçe harfler ASCII karşılığına çevrilir (Kırmızı → kirmizi). ASCII'ye
+    çevrilemeyen ("🤖", "日本語") ya da uzun adlar karma ekiyle ayrışır: farklı
+    ajanlar aynı dosyaları/imleci paylaşmasın, kimlik sessizce boşalmasın."""
+    raw = (name or "").strip()
+    out = _NAME.sub("-", raw.translate(_TR).lower()).strip("-")
+    if raw and (not out or len(out) > 24):
+        import zlib
+        tag = f"{zlib.crc32(raw.encode()):08x}"
+        out = f"{out[:15]}-{tag}" if out else f"a-{tag}"
+    return out
 
 
 def agent_id() -> str:
@@ -114,7 +122,8 @@ def slot(name: Optional[str] = None) -> int:
                 reg = {}
             now = time.time()
             reg = {k: v for k, v in reg.items()
-                   if isinstance(v, dict) and now - float(v.get("seen", 0)) < SLOT_TTL}
+                   if isinstance(v, dict) and isinstance(v.get("slot"), int)
+                   and now - float(v.get("seen", 0)) < SLOT_TTL}
             if name in reg:
                 s = int(reg[name]["slot"]) % _slot_count()
             else:
