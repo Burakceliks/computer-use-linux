@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  headless-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install tmux
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tmux
+
+      - name: Install package with optional dependencies
+        run: python -m pip install --upgrade pip && pip install -e ".[all]"
+
+      - name: Run headless test suites
+        run: |
+          set -euo pipefail
+          for t in \
+            test_smoke.py \
+            test_snapshot.py \
+            test_frame.py \
+            test_input_logic.py \
+            test_agents.py \
+            test_acceptance.py \
+            test_mcp_stdio.py \
+            test_http.py \
+            test_wlroots_fake.py \
+            test_macos_logic.py \
+            test_cursor_theme.py \
+            test_cursor_feedback.py \
+            test_cursor_daemon.py \
+            test_cursor_macos.py \
+            test_gnome_logic.py \
+            test_speed.py; do
+            echo "=== Running tests/$t ==="
+            env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python "tests/$t"
+          done
