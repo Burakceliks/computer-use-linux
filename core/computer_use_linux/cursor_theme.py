@@ -26,8 +26,10 @@ import re
 import struct
 import zipfile
 from dataclasses import dataclass
-from typing import Optional
-from xml.etree import ElementTree as ET
+from typing import TYPE_CHECKING, Optional
+
+if TYPE_CHECKING:                       # yalnız tipler; çalışma anında render_svg yükler
+    from xml.etree import ElementTree as ET
 
 NAMES = ("left_ptr", "default", "arrow", "top_left_arrow")
 
@@ -105,6 +107,66 @@ def _inherits(theme_dir: str) -> list[str]:
 
 
 # ------------------------------------------------------------------ yükle
+_CACHE_MAGIC = b"CULC1"
+
+
+def _cache_path(theme: str, size: int) -> Optional[str]:
+    """Çizilmiş imlecin disk önbelleği. Anahtar: tema adı, boyut ve tema
+    dizinlerinin değişme zamanı (tema güncellenince önbellek kendiliğinden
+    geçersizleşir). Önbellek sayesinde imleç daemon'u her açılışta SVG'yi
+    yeniden çizmez: cairo + xml yüklenmez (~10 MB daha az RAM, daha hızlı açılış)."""
+    import hashlib
+    dirs = _chain_dirs(theme)
+    if not dirs:
+        return None
+    parts = []
+    for d in dirs:
+        # Klasör zamanı içerideki dosya değişince değişmez: imleç kaynaklarının
+        # kendisi (ve kalıtım bilgisi) anahtara girer.
+        for rel in ["index.theme"] + [p for nm in NAMES for p in
+                                      (f"hyprcursors/{nm}.hlc", f"cursors_scalable/{nm}", f"cursors/{nm}")]:
+            fp = os.path.join(d, rel)
+            try:
+                st = os.stat(fp)
+            except OSError:
+                continue
+            parts.append(f"{fp}:{st.st_mtime_ns}:{st.st_size}")
+    sig = "|".join(parts) or "|".join(dirs)
+    key = hashlib.sha1(f"{theme}|{size}|{sig}".encode()).hexdigest()[:16]
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return os.path.join(base, "computer-use-linux", "cursors", key + ".bin")
+
+
+def _cache_read(path: str) -> Optional[CursorImage]:
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+        if not raw.startswith(_CACHE_MAGIC):
+            return None
+        w, h, hx, hy, n = struct.unpack_from("<5I", raw, len(_CACHE_MAGIC))
+        off = len(_CACHE_MAGIC) + 20
+        src = raw[off:off + n].decode("utf-8", "replace")
+        argb = raw[off + n:]
+        if len(argb) != w * h * 4:
+            return None
+        return CursorImage(w, h, hx, hy, argb, src + " (önbellek)")
+    except (OSError, struct.error):
+        return None
+
+
+def _cache_write(path: str, img: CursorImage) -> None:
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        src = img.source.encode("utf-8")
+        tmp = f"{path}.{os.getpid()}.tmp"
+        with open(tmp, "wb") as f:
+            f.write(_CACHE_MAGIC + struct.pack("<5I", img.w, img.h, img.hot_x, img.hot_y, len(src))
+                    + src + bytes(img.argb))
+        os.replace(tmp, path)
+    except OSError:
+        pass                            # önbellek isteğe bağlı: yazılamazsa her seferinde çizilir
+
+
 def load(theme: Optional[str] = None, size: Optional[int] = None,
          scale: float = 1.0) -> Optional[CursorImage]:
     """Ok imlecini yükle. scale: ekran ölçeği (HiDPI'da 2 → iki kat piksel)."""
@@ -113,6 +175,37 @@ def load(theme: Optional[str] = None, size: Optional[int] = None,
     size = int(round((size or s) * scale))
     if not theme:
         return None
+    try:
+        cache = _cache_path(theme, size)
+    except OSError:
+        cache = None
+    if cache:
+        img = _cache_read(cache)
+        if img is not None:
+            return img
+    img = _load(theme, size)
+    if img is not None and cache:
+        _cache_write(cache, img)
+    return img
+
+
+def _chain_dirs(theme: str) -> list[str]:
+    """Temanın ve Inherits zincirindeki temaların klasörleri, arama sırasıyla."""
+    out: list[str] = []
+    seen: set[str] = set()
+    queue = [theme]
+    while queue:
+        name = queue.pop(0)
+        if name in seen or len(seen) > 8:
+            continue
+        seen.add(name)
+        for d in _theme_dirs(name):
+            out.append(d)
+            queue.extend(_inherits(d))
+    return out
+
+
+def _load(theme: str, size: int) -> Optional[CursorImage]:
     seen: set[str] = set()
     queue = [theme]
     while queue:
@@ -386,6 +479,7 @@ def render_svg(data: bytes, size: int, hot_x: float, hot_y: float,
     """İmleç SVG'sini size×size ARGB'ye çiz. hot_x/hot_y: 0..1 oranı.
     Desteklenmeyen içerikte None (çağıran Xcursor'a düşer)."""
     import cairo
+    from xml.etree import ElementTree as ET
     try:
         root = ET.fromstring(data)
     except ET.ParseError:

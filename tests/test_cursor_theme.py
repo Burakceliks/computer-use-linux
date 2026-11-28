@@ -117,6 +117,11 @@ with tempfile.TemporaryDirectory() as tmp:
         if have_cairo:
             check("Inherits zinciriyle SVG bulundu", img is not None and img.source.startswith("svg:")
                   and (img.w, img.hot_x) == (24, 2), img and img.source)
+            again = ct.load()
+            check("ikinci yüklemede çizilmiş imleç önbellekten gelir (cairo gerekmez)",
+                  again is not None and again.source.endswith("(önbellek)")
+                  and again.argb == img.argb and (again.w, again.hot_x) == (img.w, img.hot_x),
+                  again and again.source)
         os.environ["XCURSOR_SIZE"] = "24"
         os.remove(os.path.join(parent, "hyprcursors", "left_ptr.hlc"))
         img = ct.load()
