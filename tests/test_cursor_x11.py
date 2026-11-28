@@ -132,7 +132,7 @@ from computer_use_linux.desktop import ComputerUseLinux  # noqa: E402
 nr = ComputerUseLinux()
 check("facade.pointer_available X11'de", nr.pointer_available()[0], nr.pointer_available()[1])
 try:
-    moved = nr.cursor(640, 360, click=True)
+    moved = nr.cursor(640, 360)
 except Exception as e:
     moved = False
     print(f"    {type(e).__name__}: {e}")

@@ -206,7 +206,7 @@ def main() -> int:
     nr = ComputerUseLinux()
     check("facade.pointer_available Windows'ta", nr.pointer_available()[0], nr.pointer_available()[1])
     try:
-        ok = nr.cursor(700, 500, click=True)
+        ok = nr.cursor(700, 500)
     except Exception as e:
         ok = False
         print(f"    {type(e).__name__}: {e}")
