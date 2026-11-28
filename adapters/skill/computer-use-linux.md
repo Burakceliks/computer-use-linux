@@ -84,6 +84,8 @@ computer-use-linux click 412 230 --from-shot --right | --double
 computer-use-linux scroll 5 --at 600 400            # + down / - up (screen coords)
 computer-use-linux drag 100 200 400 200             # screen coords
 ```
+The command prints the PNG's path: open that file with your image-reading
+tool to see it, then click with `--from-shot` using pixels of that image.
 The user's pointer is moved back where it was right after each click.
 A screenshot takes ~0.1 s. On several monitors `--screen all` shrinks text
 until it is unreadable: look at one monitor, a window or a region instead.
@@ -101,6 +103,7 @@ computer-use-linux cursor-hide
 ```bash
 computer-use-linux window win:{...} activate        # focus the target window first
 computer-use-linux type "Merhaba dünya"             # any language, newlines ok
+computer-use-linux type -- "-rf"                     # text starting with '-': put -- before it
 computer-use-linux key ctrl+s | Return | alt+F4 | ctrl+shift+t
 ```
 On macOS use `cmd` for the Command key (`cmd+s`, `cmd+v`); `ctrl` is Control.
@@ -145,6 +148,15 @@ computer-use-linux --agent writer type "metin" --window win:{...}
 computer-use-linux --agent writer key ctrl+s --window win:{...}
 ```
 `CUL_AGENT=NAME` works too.
+
+## When something fails
+Exit codes: `0` ok · `1` error (with `--json` the error is JSON on stdout) ·
+`2` bad usage · `3` not available on this machine · `run` returns the
+command's own exit code (`124` = timed out).
+- `STALE_REF` / `AMBIGUOUS_TARGET` → take a new `tree -i` and use its refs.
+- `INVALID_REF` → the ref string is malformed; copy it exactly from `tree`.
+- `TIMEOUT` on `wait` → raise `--timeout`, or take a screenshot to see why.
+- Empty tree → Electron app (`launch`) or a canvas app (screenshot + `--from-shot`).
 
 ## Rules
 - Verify what matters, cheaply: `--after` on the last action of a `do` batch,
