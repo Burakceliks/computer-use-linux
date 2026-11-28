@@ -58,7 +58,10 @@ def _tool_errors(fn):
             raise
         except Exception as exc:
             code = getattr(exc, "code", None) or type(exc).__name__
-            raise ToolError(f"{fn.__name__} failed: {code}: {exc}") from None
+            err = ToolError(f"{fn.__name__} failed: {code}: {exc}")
+            if getattr(exc, "code", None):
+                err.code = exc.code             # cul_batch adım sonucunda makine-okunur kod
+            raise err from None
 
     return wrapper
 
@@ -69,15 +72,15 @@ mcp = MCPServer(
         "Computer Use Linux: see and control this desktop and its terminals. "
         "Start with cul_observe (windows + open terminals). "
         "Prefer structure over pixels: cul_tree(interactive=True) gives "
-        "element refs; computer_use_linux_click(ref) presses them without moving the "
-        "user's mouse; computer_use_linux_click_text('Save') finds and presses in one call. "
+        "element refs; cul_click(ref) presses them without moving the "
+        "user's mouse; cul_click_text('Save') finds and presses in one call. "
         "BE FAST: plan several steps and send them in ONE cul_batch call "
         "(it stops at the first error and returns 'after' = what changed on "
         "screen, with refs for new elements) instead of one tool call per action "
         "plus a separate check. Use cul_wait instead of sleeping and re-reading. "
         "Old refs stay valid after the UI changes (they are matched by identity). "
         "When an app exposes no tree, call cul_screenshot, then "
-        "computer_use_linux_click_at(x, y, from_screenshot=True) with pixel coordinates read "
+        "cul_click_at(x, y, from_screenshot=True) with pixel coordinates read "
         "from that image. Terminals already open on the desktop (other CLI agents, "
         "ssh, builds) are read with cul_terminal_read and driven with "
         "cul_terminal_send. Refs are opaque strings; pass them back unchanged."
@@ -99,16 +102,27 @@ def cul_capabilities() -> dict:
 
 @mcp.tool()
 @_tool_errors
-def cul_observe() -> dict:
+def cul_observe(window_ref: str = "") -> dict:
     """One-shot snapshot: every window on screen and every open terminal.
 
     windows: ref, title, app, pid, focused, bounds (x, y, w, h in screen
     pixels). terminals: ref, program (foreground process), cwd, title.
     Call this first, and again after acting to verify the result.
+    window_ref also returns that window's element tree in the same call.
     """
     nr = _get_desktop()
-    return {"windows": [w.to_dict() for w in nr.windows()],
-            "terminals": nr.terminals()}
+    snap: dict = {"capabilities": nr.capabilities(), "windows": [], "terminals": []}
+    try:
+        snap["windows"] = [w.to_dict() for w in nr.windows()]
+    except Exception as e:                     # biri düşerse diğeri yine dönsün (HTTP ile aynı)
+        snap["windows_error"] = str(e)
+    try:
+        snap["terminals"] = nr.terminals()
+    except Exception as e:
+        snap["terminals_error"] = str(e)
+    if window_ref:
+        snap["tree"] = nr.tree(window_ref)
+    return snap
 
 
 @mcp.tool()
@@ -156,7 +170,7 @@ def cul_tree(window_ref: str = "", interactive: bool = False, root: str = "") ->
 
     Each line shows [role] name, actions like <click,set_text> and, for
     actionable elements, a snapshot ref like ref=@s7k2m9qx:e4 that
-    computer_use_linux_click / cul_set_text accept. Refs are tied to this
+    cul_click / cul_set_text accept. Refs are tied to this
     snapshot: before acting, the element is re-identified by role, name and
     named ancestors; if the UI changed the action fails with STALE_REF or
     AMBIGUOUS_TARGET instead of hitting the wrong element - take a new tree.
@@ -175,7 +189,7 @@ def cul_find(query: str, window_ref: str = "") -> list[dict]:
     """Search the accessibility tree for elements whose name or value matches.
 
     Case-insensitive substring match. Returns interactive elements with their
-    refs; pass a ref to computer_use_linux_click or cul_set_text. window_ref
+    refs; pass a ref to cul_click or cul_set_text. window_ref
     restricts the search to one window; empty string searches all windows.
     """
     return [e.to_dict() for e in _get_desktop().find(query, window_ref or None)]
@@ -183,7 +197,7 @@ def cul_find(query: str, window_ref: str = "") -> list[dict]:
 
 @mcp.tool()
 @_tool_errors
-def computer_use_linux_click(ref: str) -> bool:
+def cul_click(ref: str) -> bool:
     """Press the UI element referenced by ref (from cul_find / cul_tree).
 
     Uses the element's accessible action, so the user's mouse does not move.
@@ -194,7 +208,7 @@ def computer_use_linux_click(ref: str) -> bool:
 
 @mcp.tool()
 @_tool_errors
-def computer_use_linux_click_at(x: float, y: float, button: str = "left", double: bool = False,
+def cul_click_at(x: float, y: float, button: str = "left", double: bool = False,
                        from_screenshot: bool = True) -> dict:
     """Real mouse click at a point. button: left | right | middle.
 
@@ -206,7 +220,7 @@ def computer_use_linux_click_at(x: float, y: float, button: str = "left", double
     nr = _get_desktop()
     sx, sy = nr.screen_point(x, y, from_screenshot)
     nr.click_at(sx, sy, button=button, count=2 if double else 1)
-    return {"clicked": [sx, sy], "button": button, "double": double}
+    return {"ok": True, "clicked": [sx, sy], "button": button, "double": double}
 
 
 @mcp.tool()
@@ -217,8 +231,8 @@ def cul_cursor(x: Optional[float] = None, y: Optional[float] = None,
 
     This is a separate on-screen arrow, not the user's mouse: it never moves
     their pointer, steals focus or blocks clicks, and it does not click (use
-    computer_use_linux_click_at for that). hide=True hides it.
-    Coordinates work like computer_use_linux_click_at. Linux (X11/XWayland), Windows
+    cul_click_at for that). hide=True hides it.
+    Coordinates work like cul_click_at. Linux (X11/XWayland), Windows
     and macOS (preview).
     """
     nr = _get_desktop()
@@ -233,16 +247,16 @@ def cul_cursor(x: Optional[float] = None, y: Optional[float] = None,
 @mcp.tool()
 @_tool_errors
 def cul_scroll(steps: int, x: Optional[float] = None, y: Optional[float] = None,
-                     from_screenshot: bool = True) -> bool:
+                     from_screenshot: bool = True, horizontal: int = 0) -> bool:
     """Scroll the mouse wheel: positive steps scroll down, negative up.
 
     If x, y are given the wheel is used over that point (screenshot
     coordinates by default; negative values are valid on multi-monitor
-    setups); otherwise wherever the pointer is.
+    setups); otherwise wherever the pointer is. horizontal: + right / - left.
     """
     nr = _get_desktop()
     at = nr.screen_point(x, y, from_screenshot) if x is not None and y is not None else None
-    return bool(nr.scroll(steps, at=at))
+    return bool(nr.scroll(steps, horizontal, at=at))
 
 
 @mcp.tool()
@@ -303,14 +317,14 @@ def cul_screenshot(window_ref: str = "", max_width: int = 1568, screen: str = "a
     monitor name/index. window_ref (from cul_windows) crops to one window;
     region [x, y, w, h] (screen coordinates) zooms into an area. The image is
     downscaled to max_width; click on what you see with
-    computer_use_linux_click_at(x, y) using this image's pixel coordinates.
+    cul_click_at(x, y) using this image's pixel coordinates.
     """
     from mcp.server.mcpserver import Image
     shot = _get_desktop().screenshot(None, window_ref=window_ref or None,
                                        max_width=max_width, screen=screen or None,
                                        region=tuple(region) if region else None)
     note = (f"{shot.width}x{shot.height} image; screen = origin {list(shot.origin)} + "
-            f"image / {shot.scale:.4f}. Use computer_use_linux_click_at(x, y) with image pixels.")
+            f"image / {shot.scale:.4f}. Use cul_click_at(x, y) with image pixels.")
     if shot.screen:
         note += f" Monitor: {shot.screen}."
     return [Image(path=shot.path), note]
@@ -412,7 +426,7 @@ def cul_cleanup() -> list[str]:
 # ------------------------------------------------------------ fast paths
 @mcp.tool()
 @_tool_errors
-def computer_use_linux_click_text(text: str, window_ref: str = "", role: str = "",
+def cul_click_text(text: str, window_ref: str = "", role: str = "",
                          exact: bool = False) -> dict:
     """Find an actionable element by its visible name and press it, in one call.
 
@@ -456,10 +470,34 @@ def cul_after(window_ref: str = "") -> str:
     return _get_desktop().after(window_ref=window_ref or None)
 
 
+# Eski adlar: istemciler bozulmasın diye takma ad olarak kalır (yeni ad: cul_*).
+@mcp.tool()
+@_tool_errors
+def computer_use_linux_click(ref: str) -> bool:
+    """Alias of cul_click (kept for compatibility; prefer cul_click)."""
+    return cul_click(ref)
+
+
+@mcp.tool()
+@_tool_errors
+def computer_use_linux_click_at(x: float, y: float, button: str = "left", double: bool = False,
+                                from_screenshot: bool = True) -> dict:
+    """Alias of cul_click_at (kept for compatibility; prefer cul_click_at)."""
+    return cul_click_at(x, y, button=button, double=double, from_screenshot=from_screenshot)
+
+
+@mcp.tool()
+@_tool_errors
+def computer_use_linux_click_text(text: str, window_ref: str = "", role: str = "",
+                                  exact: bool = False) -> dict:
+    """Alias of cul_click_text (kept for compatibility; prefer cul_click_text)."""
+    return cul_click_text(text, window_ref=window_ref, role=role, exact=exact)
+
+
 _BATCH_TOOLS = {
-    "click": lambda **k: computer_use_linux_click(**k),
-    "click_text": lambda **k: computer_use_linux_click_text(**k),
-    "click_at": lambda **k: computer_use_linux_click_at(**k),
+    "click": lambda **k: cul_click(**k),
+    "click_text": lambda **k: cul_click_text(**k),
+    "click_at": lambda **k: cul_click_at(**k),
     "set_text": lambda **k: cul_set_text(**k),
     "fill": lambda **k: cul_fill(**k),
     "key": lambda **k: cul_key(**k),
@@ -508,7 +546,8 @@ def cul_batch(steps: list[dict], after: bool = True) -> dict:
         try:
             out.append({"tool": name, "ok": True, "result": fn(**(st.get("args") or {}))})
         except Exception as e:
-            out.append({"tool": name, "ok": False, "error": str(e)})
+            code = getattr(e, "code", None)       # STALE_REF, AMBIGUOUS_TARGET… (HTTP batch'teki gibi)
+            out.append({"tool": name, "ok": False, "error": str(e), **({"code": code} if code else {})})
             failed = True
             break
     res: dict = {"ok": not failed, "steps": out, "skipped": len(steps) - len(out)}

@@ -5,7 +5,7 @@ Hiçbiri diğerine bağımlı değildir — biri çalışmıyorsa diğeri devred
 
 | Harness / İstemci | Adaptör | Kurulum | Not |
 |---|---|---|---|
-| **Claude Desktop** | MCP | `claude_desktop_config.json`'a `mcpServers.computer-use-linux` ekle | 28 araç + kaynaklar |
+| **Claude Desktop** | MCP | `claude_desktop_config.json`'a `mcpServers.computer-use-linux` ekle | 32 araç + kaynaklar |
 | **Claude Code** | Skill + CLI | bu repoyu `~/.claude/skills/`e bağla, `computer-use-linux` PATH'te | `/computer-use-linux` skill'i |
 | **Cursor** | MCP | `.cursor/mcp.json` | stdio |
 | **Continue / Roo** | MCP | MCP yapılandırması | stdio |

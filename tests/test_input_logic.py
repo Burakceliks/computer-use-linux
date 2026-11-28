@@ -99,6 +99,54 @@ check("masaüstüyle orantısız görüntüye dokunulmaz", sh.scale == 1.0 and s
 sh = nr._fit_geometry(Screenshot("p", 100, 100, scale=1.5, origin=(5, 5)))
 check("arka ucun bildirdiği ölçek korunur", sh.scale == 1.5 and sh.origin == (5, 5))
 
+# ------------------------------------------------ MCP: adlar, şekiller, kodlar
+try:
+    sys.path.insert(0, os.path.join(HERE, "..", "adapters", "mcp"))
+    import server as mcp_srv  # noqa: E402
+except Exception as e:                       # mcp paketi yoksa atla
+    mcp_srv = None
+    print(f"  ⊘ MCP mantığı atlandı: {e}")
+
+if mcp_srv is not None:
+    class _Stale(Exception):
+        code = "STALE_REF"
+
+    class _FakeNr:
+        def __init__(self):
+            self.clicked, self.scrolled = [], []
+
+        def click(self, ref):
+            if ref == "bayat":
+                raise _Stale("öğe değişti")
+            self.clicked.append(ref)
+            return True
+
+        def screen_point(self, x, y, fs):
+            return int(x), int(y)
+
+        def click_at(self, x, y, button="left", count=1):
+            self.clicked.append((x, y))
+
+        def scroll(self, dy, dx=0, at=None):
+            self.scrolled.append((dy, dx, at))
+            return True
+
+        def windows(self):
+            return []
+
+    fake = _FakeNr()
+    with mock.patch.object(mcp_srv, "_get_desktop", lambda: fake):
+        check("MCP eski ad takma ad olarak çalışır",
+              mcp_srv.computer_use_linux_click("@a:e1") is True and fake.clicked[-1] == "@a:e1")
+        r = mcp_srv.cul_click_at(10, 20)
+        check("MCP cul_click_at 'ok' alanı döner", r.get("ok") is True and r["clicked"] == [10, 20], str(r))
+        mcp_srv.cul_scroll(2, horizontal=-3)
+        check("MCP yatay kaydırma", fake.scrolled[-1] == (2, -3, None), str(fake.scrolled))
+        b = mcp_srv.cul_batch([{"tool": "click", "args": {"ref": "bayat"}}], after=False)
+        step = b["steps"][0] if "steps" in b else b
+        check("MCP batch hatası kodu taşır (HTTP ile aynı)",
+              step.get("code") == "STALE_REF", str(b)[:120])
+
 # --------------------------------------- servis: kod değişince kendini kapatır
 import subprocess  # noqa: E402
 import time  # noqa: E402

@@ -14,7 +14,8 @@ EXPECTED = {"cul_observe", "cul_windows", "cul_window_action",
             "computer_use_linux_click", "computer_use_linux_click_at", "cul_scroll", "cul_drag",
             "cul_key", "cul_type", "cul_screenshot", "cul_terminals",
             "cul_terminal_read", "cul_terminal_send", "cul_run",
-            "cul_launch", "cul_tree", "cul_cursor", "cul_cleanup"}
+            "cul_launch", "cul_tree", "cul_cursor", "cul_cleanup",
+            "cul_click", "cul_click_at", "cul_click_text"}
 
 
 def main() -> int:
