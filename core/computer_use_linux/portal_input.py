@@ -846,21 +846,20 @@ def ensure(wait: float = 600.0) -> None:
     import subprocess
     log = os.path.join(RUNTIME, "computer-use-linux-input.log")
     lock = _spawn_lock()
-    if lock is not None:
-        try:
-            if not running():
-                with open(log, "ab") as lf:
-                    subprocess.Popen([sys.executable, os.path.abspath(__file__), "serve"],
-                                     stdout=lf, stderr=lf, stdin=subprocess.DEVNULL,
-                                     start_new_session=True)
-        finally:
-            # kilit servis hazır olana kadar tutulur: bekleyenler ikinci kez başlatmaz
-            pass
+    proc = None
+    # kilit servis hazır olana kadar tutulur: bekleyenler ikinci kez başlatmaz
+    if lock is not None and not running():
+        with open(log, "ab") as lf:
+            proc = subprocess.Popen([sys.executable, os.path.abspath(__file__), "serve"],
+                                    stdout=lf, stderr=lf, stdin=subprocess.DEVNULL,
+                                    start_new_session=True)
     deadline = time.monotonic() + wait
     try:
         while time.monotonic() < deadline:
             if running():
                 return
+            if proc is not None and proc.poll() is not None:
+                break           # servis çıktı (izin reddi vb.): 10 dk boşuna bekleme
             time.sleep(0.2)
     finally:
         if lock is not None:
@@ -962,7 +961,8 @@ def _screens() -> list:
 
 def _frame_one(crop=None):
     """Tek FRAME isteği: tek ekranın (ya da kırpmanın) karesi."""
-    path = os.path.join(RUNTIME, "computer-use-linux-frame.raw")
+    # Çağrı başına ayrı dosya: paralel ajanların kareleri birbirinin üstüne yazılmasın.
+    path = os.path.join(RUNTIME, f"computer-use-linux-frame-{os.getpid()}-{os.urandom(4).hex()}.raw")
     line = "FRAME " + json.dumps(path)
     if crop is not None:
         line += " " + " ".join(f"{float(v):g}" for v in crop)
@@ -1035,6 +1035,18 @@ def _clipboard_set(data: bytes) -> bool:
         return False
 
 
+TYPE_CHUNK = 200   # tek TYPE isteğinde en çok bu kadar karakter (istemci zaman aşımı 15 sn)
+
+
+def _clipboard_clear() -> None:
+    import subprocess
+    try:
+        subprocess.run(["wl-copy", "--clear"], timeout=3, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, close_fds=True)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def type_text(text: str, paste_combo: str = "ctrl+v") -> None:
     """Metni yaz. Tuşlanamayan parçalar panodan yapıştırılır (paste_combo;
     terminallerde genelde ctrl+shift+v). Kullanıcının panosu geri yüklenir."""
@@ -1050,7 +1062,11 @@ def type_text(text: str, paste_combo: str = "ctrl+v") -> None:
     try:
         for keyable, chunk in runs:
             if keyable:
-                call("TYPE " + json.dumps(chunk, ensure_ascii=False))
+                # Uzun metni böl: daemon tek iş parçacıklı ve karakter başına ~24 ms
+                # yazar; tek dev istek istemcide zaman aşımına düşer ama daemon yazmayı
+                # sürdürürdü (kilit bırakılmış, diğer ajanların girdisiyle karışarak).
+                for i in range(0, len(chunk), TYPE_CHUNK):
+                    call("TYPE " + json.dumps(chunk[i:i + TYPE_CHUNK], ensure_ascii=False))
                 continue
             if not touched:
                 saved = _clipboard_get()
@@ -1060,8 +1076,11 @@ def type_text(text: str, paste_combo: str = "ctrl+v") -> None:
             call("KEY " + paste_combo)
             time.sleep(0.15)   # hedef uygulama panoyu okusun
     finally:
-        if touched and saved is not None:
-            _clipboard_set(saved)
+        if touched:
+            if saved is not None:
+                _clipboard_set(saved)
+            else:
+                _clipboard_clear()   # pano boştu/metin değildi: yapıştırılan metin (parola olabilir) kalmasın
 
 
 def available() -> tuple[bool, str]:

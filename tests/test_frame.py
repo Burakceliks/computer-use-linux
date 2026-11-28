@@ -69,7 +69,18 @@ with tempfile.TemporaryDirectory() as tmp:
     check("renkler doğru (BGRx → RGB, dolgu atlanır)",
           px == [(255, 0, 0), (0, 255, 0), (0, 0, 255)] and img.size == (W, H), str(px))
     check("ekran orijini ve HiDPI ölçeği", origin == (100, 0) and scale == 2.0, f"{origin} {scale}")
-    check("ham dosya silinir", not os.path.exists(os.path.join(tmp, "computer-use-linux-frame.raw")))
+    check("ham dosya silinir", not [f for f in os.listdir(tmp) if f.startswith("computer-use-linux-frame")],
+          str(os.listdir(tmp)))
+    paths = []
+    real = d.handle
+    with mock.patch.object(pi, "RUNTIME", tmp), \
+            mock.patch.object(pi, "running", lambda: True), \
+            mock.patch.object(pi, "send", lambda line: (paths.append(line), real(line))[1]):
+        pi.frame_image()
+        pi.frame_image()
+    check("her kare isteği ayrı dosya (paralel ajanlar karışmaz)",
+          len({json.JSONDecoder().raw_decode(line[6:])[0] for line in paths
+               if line.startswith("FRAME ")}) == 2, str(paths))
 
     def _down(line):
         raise FileNotFoundError(pi.SOCK)
@@ -178,6 +189,42 @@ with tempfile.TemporaryDirectory() as tmp:
         check("pick_stream: çoklu ekranda kırpmasız istek reddedilir", False)
     except ValueError:
         check("pick_stream: çoklu ekranda kırpmasız istek reddedilir", True)
+
+# ---------------------------------------------- uzun metin + pano + servis çıkışı
+sent = []
+with mock.patch.object(pi, "call", lambda line: sent.append(line) or ""):
+    pi.type_text("a" * (pi.TYPE_CHUNK * 2 + 5))
+check("uzun metin parçalara bölünür (istemci zaman aşımı yok)",
+      [len(json.loads(x[5:])) for x in sent] == [pi.TYPE_CHUNK, pi.TYPE_CHUNK, 5], str(len(sent)))
+
+cleared = []
+with mock.patch.object(pi, "call", lambda line: ""), \
+        mock.patch.object(pi, "_clipboard_get", lambda: None), \
+        mock.patch.object(pi, "_clipboard_set", lambda data: True), \
+        mock.patch.object(pi, "_clipboard_clear", lambda: cleared.append(1)), \
+        mock.patch.object(pi.time, "sleep", lambda s: None):
+    pi.type_text("şifre€")
+check("pano boştuysa yapıştırılan metin panoda bırakılmaz", cleared == [1])
+
+
+class _DeadProc:
+    def poll(self):
+        return 2
+
+
+with tempfile.TemporaryDirectory() as tmp, \
+        mock.patch.object(pi, "RUNTIME", tmp), \
+        mock.patch.object(pi, "SOCK", os.path.join(tmp, "s.sock")), \
+        mock.patch.object(pi, "running", lambda: False), \
+        mock.patch("subprocess.Popen", lambda *a, **k: _DeadProc()):
+    import time as _t
+    t0 = _t.monotonic()
+    try:
+        pi.ensure(wait=30)
+        check("servis çökerse ensure hemen hata verir", False)
+    except RuntimeError:
+        check("servis çökerse ensure hemen hata verir (30 sn beklemez)", _t.monotonic() - t0 < 2,
+              f"{_t.monotonic() - t0:.1f}s")
 
 ok = sum(1 for _, o in results if o)
 print(f"KARE: {ok} geçti, {len(results) - ok} başarısız")
