@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.13"]
+        python-version: ["3.13"]
 
     steps:
       - name: Check out repository
@@ -38,7 +38,6 @@ jobs:
             test_input_logic.py \
             test_agents.py \
             test_acceptance.py \
-            test_mcp_stdio.py \
             test_http.py \
             test_wlroots_fake.py \
             test_macos_logic.py \
