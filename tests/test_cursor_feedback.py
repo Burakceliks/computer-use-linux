@@ -148,6 +148,25 @@ check("fill(enter): normal yolda Enter gider",
       nr.fill("r", "abc", enter=True) is True and desk.keys[-1] == "enter" and desk.typed == ["abc"],
       str(desk.keys))
 
+# Kira başka ajan yüzünden beklendiyse öğe kira içinde yeniden çözülür.
+import contextlib  # noqa: E402
+
+for waited, want in ((0.0, 2), (1.0, 4)):   # _live + _screen_bounds içindeki _live
+    gui, sent = FakeGui(), []
+    nr = make(gui, sent)
+    lives = []
+    real_live = nr._live
+    nr._live = lambda ref, need_enabled=True: lives.append(ref) or real_live(ref, need_enabled)
+
+    @contextlib.contextmanager
+    def fake_lease(w=waited):
+        nr._lease_waited = w
+        yield
+    nr._lease = fake_lease
+    nr.click("r")
+    check(f"kira {'beklendi' if waited else 'beklenmedi'}: çözüm sayısı {want}",
+          lives.count("r") == want and "click" in gui.calls, str(lives))
+
 check("tek bağlantı; hiçbir yanıt beklenmez (tık imleci beklemez)",
       waits and all(w == 0 for w in waits), str(waits))
 

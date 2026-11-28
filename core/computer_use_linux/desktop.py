@@ -423,15 +423,26 @@ class ComputerUseLinux:
     def click(self, ref: str) -> bool:
         """Öğeye isimle tıkla. Öğe eylem sunmuyorsa ortasına gerçek tık."""
         with trace.span("click", ref=ref), self._scope():
-            return self._click_backend(self._live(ref))
+            return self._click_backend(self._live(ref), ref)
 
-    def _click_backend(self, bref: str) -> bool:
+    # Kira bundan uzun beklendiyse öğe kira içinde yeniden çözülür.
+    LEASE_RECHECK = 0.05
+
+    def _click_backend(self, bref: str, ref: Optional[str] = None) -> bool:
         gui = self._gui()
         rect, proven = self._safe_rect(bref)
         ok_rect = bool(rect and rect[2] > 0 and rect[3] > 0)
         if proven and ok_rect:
             self._agent_cursor(rect[0] + rect[2] // 2, rect[1] + rect[3] // 2)
         with self._lease():
+            if ref is not None and getattr(self, "_lease_waited", 0.0) > self.LEASE_RECHECK:
+                # Beklerken başka ajan arayüzü değiştirmiş olabilir: eski çözüm ve
+                # konum bayat. Yeniden çözülmezse (STALE_REF vb.) hiçbir şey basılmaz.
+                with trace.span("kira sonrası yeniden çözüm"):
+                    self._forget()
+                    bref = self._live(ref)
+                    rect, proven = self._safe_rect(bref)
+                    ok_rect = bool(rect and rect[2] > 0 and rect[3] > 0)
             with trace.span("gönderim"):
                 if gui.click(bref):
                     return True
@@ -611,8 +622,12 @@ class ComputerUseLinux:
     @contextmanager
     def _lease(self) -> Iterator[None]:
         with trace.span("kira"):
+            t0 = time.monotonic()
             ctx = input_lease()
             ctx.__enter__()
+            # Başka bir ajan girdi gönderirken beklediysek arayüz değişmiş olabilir:
+            # çağıran, kira öncesi çözdüğü öğeyi yeniden doğrulamalı (_click_backend).
+            self._lease_waited = time.monotonic() - t0
         try:
             yield
         finally:
