@@ -401,6 +401,14 @@ def cul_sessions() -> list[str]:
     return [str(s) for s in _get_desktop().sessions()]
 
 
+@mcp.tool()
+@_tool_errors
+def cul_cleanup() -> list[str]:
+    """Close the terminal sessions YOU created with cul_run (never the user's
+    own tmux sessions). Call when your task is done. Returns closed names."""
+    return [str(s) for s in _get_desktop().cleanup()]
+
+
 # ------------------------------------------------------------ fast paths
 @mcp.tool()
 @_tool_errors

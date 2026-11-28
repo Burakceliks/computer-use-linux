@@ -81,8 +81,8 @@ computer-use-linux screenshot --region 1080 420 640 360   # zoom: screen x y w h
 computer-use-linux screenshot --screen DP-4 | --screen all  # another monitor / whole desktop
 computer-use-linux click 412 230 --from-shot        # pixel coords from THAT image
 computer-use-linux click 412 230 --from-shot --right | --double
-computer-use-linux scroll 5 --at 600 400            # + down / - up (screen coords)
-computer-use-linux drag 100 200 400 200             # screen coords
+computer-use-linux scroll 5 --at 600 400            # + down / - up (add --from-shot for image pixels)
+computer-use-linux drag 100 200 400 200             # screen coords (or --from-shot)
 ```
 The command prints the PNG's path: open that file with your image-reading
 tool to see it, then click with `--from-shot` using pixels of that image.

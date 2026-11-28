@@ -50,6 +50,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shlex
 import socket
 import sys
@@ -207,10 +208,14 @@ def cmd_find(nr, a) -> None:
         print(f"{d['ref']}\t[{d['role']}] {d['name']}{act}")
 
 
+_NUM = re.compile(r"^-?\d+(\.\d+)?$")
+
+
 def cmd_click(nr, a) -> None:
     btn = "right" if a.right else "middle" if a.middle else "left"
-    if len(a.target) == 2 and all(x.lstrip("-").isdigit() for x in a.target):
-        x, y = nr.screen_point(int(a.target[0]), int(a.target[1]), a.from_shot)
+    if len(a.target) == 2 and all(_NUM.match(x) for x in a.target):
+        # ondalık da kabul (MCP/HTTP ile aynı; ölçekli görüntüden gelen koordinat)
+        x, y = nr.screen_point(float(a.target[0]), float(a.target[1]), a.from_shot)
         nr.click_at(x, y, button=btn, count=2 if a.double else 1,
                     restore_pointer=not a.keep_pointer)
         _out({"ok": True, "x": x, "y": y, "button": btn}, a.json, f"tıklandı ({x},{y})")
@@ -253,13 +258,16 @@ def cmd_move(nr, a) -> None:
 
 
 def cmd_scroll(nr, a) -> None:
-    nr.scroll(a.steps, a.horizontal, at=tuple(a.at) if a.at else None)
+    at = nr.screen_point(a.at[0], a.at[1], a.from_shot) if a.at else None
+    nr.scroll(a.steps, a.horizontal, at=at)
     _out({"ok": True, "steps": a.steps}, a.json, f"kaydırıldı ({a.steps})")
 
 
 def cmd_drag(nr, a) -> None:
-    nr.drag(a.x1, a.y1, a.x2, a.y2)
-    _out({"ok": True}, a.json, f"sürüklendi ({a.x1},{a.y1}) → ({a.x2},{a.y2})")
+    x1, y1 = nr.screen_point(a.x1, a.y1, a.from_shot)
+    x2, y2 = nr.screen_point(a.x2, a.y2, a.from_shot)
+    nr.drag(x1, y1, x2, y2)
+    _out({"ok": True}, a.json, f"sürüklendi ({x1},{y1}) → ({x2},{y2})")
 
 
 def cmd_set_text(nr, a) -> None:
@@ -419,8 +427,9 @@ def cmd_cursor(nr, a) -> None:
     if not ok:
         raise RuntimeError(f"imleç kullanılamaz: {msg}")   # çıkış kodu 1 (önceden 0'dı)
     # --click eski sürümlerle uyum için kabul edilir ama etkisizdir (tık halkası kaldırıldı).
-    nr.cursor_move(a.x, a.y, steps=a.steps, duration=a.duration)
-    _out({"ok": True, "x": a.x, "y": a.y}, a.json, f"imleç ({a.x},{a.y}) → taşındı")
+    x, y = nr.screen_point(a.x, a.y, a.from_shot)
+    nr.cursor_move(x, y, steps=a.steps, duration=a.duration)
+    _out({"ok": True, "x": x, "y": y}, a.json, f"imleç ({x},{y}) → taşındı")
 
 
 def cmd_cursor_hide(nr, a) -> None:
@@ -654,12 +663,14 @@ def build_parser() -> argparse.ArgumentParser:
     scr = sub.add_parser("scroll", help="tekerlek (+aşağı, -yukarı)")
     scr.add_argument("steps", type=int)
     scr.add_argument("--horizontal", type=int, default=0)
-    scr.add_argument("--at", type=int, nargs=2, metavar=("X", "Y"))
+    scr.add_argument("--at", type=float, nargs=2, metavar=("X", "Y"))
+    scr.add_argument("--from-shot", action="store_true", help="--at son ekran görüntüsündeki piksel")
     _add_after(scr)
     scr.set_defaults(fn=cmd_scroll)
     dr = sub.add_parser("drag", help="sürükle-bırak")
     for n in ("x1", "y1", "x2", "y2"):
-        dr.add_argument(n, type=int)
+        dr.add_argument(n, type=float)
+    dr.add_argument("--from-shot", action="store_true", help="koordinatlar son ekran görüntüsündeki piksel")
     _add_after(dr)
     dr.set_defaults(fn=cmd_drag)
     st = sub.add_parser("set-text", help="alana yaz")
@@ -729,7 +740,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("sessions", help="oturumları listele").set_defaults(fn=cmd_sessions)
     sub.add_parser("cleanup", help="kendi oturumlarını kapat").set_defaults(fn=cmd_cleanup)
     cur = sub.add_parser("cursor", help="görünür ajan imlecini taşı")
-    cur.add_argument("x", type=int); cur.add_argument("y", type=int)
+    cur.add_argument("x", type=float); cur.add_argument("y", type=float)
+    cur.add_argument("--from-shot", action="store_true", help="X Y son ekran görüntüsündeki piksel")
     cur.add_argument("--click", action="store_true", help=argparse.SUPPRESS)   # eski, etkisiz
     cur.add_argument("--button", type=int, default=1)
     cur.add_argument("--steps", type=int, default=24)

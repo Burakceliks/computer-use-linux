@@ -661,7 +661,7 @@ class ComputerUseLinux:
 
     def screen_point(self, x: float, y: float, from_shot: bool) -> tuple[int, int]:
         if not from_shot:
-            return int(x), int(y)
+            return int(round(x)), int(round(y))   # int() eksi değerde sıfıra doğru keserdi
         shot = self.last_screenshot()
         if shot is None:
             raise RuntimeError("kayıtlı ekran görüntüsü yok — önce screenshot alın")

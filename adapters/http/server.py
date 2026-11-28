@@ -28,7 +28,7 @@ API (hepsi POST, JSON gövde; GET /health ve GET /caps de var):
   POST /run     {command, session, timeout}
   POST /screen  {session}
   POST /send_keys {keys, session}
-  POST /sessions
+  POST /sessions                POST /cleanup   (yalnız kendi açtığı oturumları kapatır)
   POST /launch  {argv, wait}   programı ağacı açık başlat (Electron'a bayrak)
   POST /click_text {text, window_ref, role, exact}   adıyla bul + tıkla (tek okuma)
   POST /fill    {ref, text, enter}
@@ -199,9 +199,15 @@ def _dispatch(method: str, body: dict):
         return {"ok": nr.type_text(body.get("text", ""), window_ref=body.get("window_ref"))}
     if method == "screenshot":
         region = body.get("region")
+        # Varsayılanlar CLI/MCP ile aynı: model için küçültülmüş (1568 px) ve
+        # pencere/bölge verilmediyse etkin pencerenin ekranı. 0 / "all" eskisi.
+        screen = body.get("screen")
+        if screen is None and not body.get("window_ref") and not region:
+            screen = "active"
         return nr.screenshot(body.get("path"), window_ref=body.get("window_ref"),
-                             max_width=int(body.get("max_width", 0)),
-                             screen=body.get("screen"),
+                             max_width=int(body.get("max_width",
+                                                    os.environ.get("CUL_SHOT_MAX_WIDTH", "1568"))),
+                             screen=screen,
                              region=tuple(float(v) for v in region) if region else None).to_dict()
     if method == "window_action":
         return {"ok": nr.window_action(_need(body, "ref"), _need(body, "action"))}
@@ -244,6 +250,8 @@ def _dispatch(method: str, body: dict):
         return {"ok": nr.send_keys(body.get("keys", ""), body.get("session", "default"))}
     if method == "sessions":
         return nr.sessions()
+    if method == "cleanup":
+        return {"closed": nr.cleanup()}
     raise LookupError(f"bilinmeyen yöntem: {method}")
 
 
