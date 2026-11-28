@@ -20,6 +20,7 @@ import ctypes
 import os
 import sys
 from ctypes import wintypes as W
+from typing import Optional
 
 from .agent_cursor import HOT, AgentCursorBase, builtin_arrow, compose_frame, frame_box
 
@@ -246,19 +247,15 @@ class WinAgentCursor(AgentCursorBase):
             raise OSError("CreateDIBSection başarısız")
         self._bits = bitsp.value
         self._old = self.g.SelectObject(self._mem, self._dib)
-        self._frames: dict[int, bytes] = {}
+        self._frame: Optional[bytes] = None
         self._draw()
         self.u.ShowWindow(self.hwnd, SW_SHOWNOACTIVATE)
         self.pump()
 
-    def _frame(self, ring: int) -> bytes:
-        f = self._frames.get(ring)
-        if f is None:
-            f = self._frames[ring] = compose_frame(self.img, self.box, ring)
-        return f
-
-    def _draw(self, ring: int = 0) -> None:
-        ctypes.memmove(self._bits, self._frame(ring), self.box * self.box * 4)
+    def _draw(self) -> None:
+        if self._frame is None:
+            self._frame = compose_frame(self.img, self.box)
+        ctypes.memmove(self._bits, self._frame, self.box * self.box * 4)
         dst = W.POINT(self.x - HOT, self.y - HOT)
         size = W.SIZE(self.box, self.box)
         src = W.POINT(0, 0)

@@ -16,13 +16,13 @@ import os
 import sys
 
 try:
-    from .agent_cursor import (ARROW, BOX, COLOR, EDGE, FPS, HOT, PULSE, AgentCursorBase,  # noqa: F401
+    from .agent_cursor import (ARROW, BOX, COLOR, EDGE, FPS, HOT, AgentCursorBase,  # noqa: F401
                                alpha_spans, arc_control, arrow_spans, bezier, compose_frame,
                                daemon_running, frame_box, min_jerk, move_duration, send,
                                serve, start_daemon, theme_cursor, _inside)
 except ImportError:  # dosya yoluyla çalıştırıldı (paket bağlamı yok)
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from computer_use_linux.agent_cursor import (ARROW, BOX, COLOR, EDGE, FPS, HOT, PULSE,  # noqa: F401
+    from computer_use_linux.agent_cursor import (ARROW, BOX, COLOR, EDGE, FPS, HOT,  # noqa: F401
                                         AgentCursorBase, alpha_spans, arc_control, arrow_spans,
                                         bezier, compose_frame, daemon_running, frame_box,
                                         min_jerk, move_duration, send, serve, start_daemon,
@@ -65,10 +65,6 @@ class XAgentCursor(AgentCursorBase):
         use_theme = (os.environ.get("CUL_CURSOR_THEME", "1") != "0"
                      and (not agent or _ac.AGENT_THEME))
         self.theme = theme_cursor(_ac.AGENT_THEME if agent else None) if use_theme else None
-        if agent and self.theme is not None:
-            ring = _ac.accent(self.theme)
-            if ring:
-                _ac.PULSE = ring
         self.box = BOX
         self._argb_visual = None
         if self.theme is not None:
@@ -141,37 +137,12 @@ class XAgentCursor(AgentCursorBase):
             print(f"[cursor] shape: {e}", file=sys.stderr)
 
     # ---------------------------------------------------------------- çizim
-    def _fill_circle(self, cx, cy, r, color):
-        px = self._alloc(color)
-        # çemberi satır satır doldur (basit, hızlı)
-        for dy in range(-r, r + 1):
-            dx = int(math.sqrt(max(r * r - dy * dy, 0)))
-            self._rect(px, cx - dx, cy + dy, 2 * dx, 1)
-
-    def _ring(self, cx, cy, r, color, width):
-        px = self._alloc(color)
-        # çemberi noktalarla çiz
-        n = max(int(2 * math.pi * r), 24)
-        for i in range(n):
-            a = 2 * math.pi * i / n
-            self._rect(px, int(cx + r * math.cos(a)), int(cy + r * math.sin(a)), 2, 2)
-
     def _alloc(self, rgb):
         r, g, b = rgb
         try:
             return self.colormap.alloc_color(_to16(r), _to16(g), _to16(b)).pixel
         except Exception:
             return self.scr.white_pixel
-
-    def _line(self, x0, y0, x1, y1, color, width=2):
-        """İki nokta arası kalın çizgi (Bresenham benzeri, kalınlık için kare)."""
-        px = self._alloc(color)
-        n = max(abs(x1 - x0), abs(y1 - y0), 1)
-        for i in range(n + 1):
-            t = i / n
-            x = int(x0 + (x1 - x0) * t)
-            y = int(y0 + (y1 - y0) * t)
-            self._rect(px, x - width // 2, y - width // 2, width, width)
 
     def _rect(self, px: int, x, y, w, h):
         """px = renk pikseli. Dikdörtgeni bu kareye ekle; çizim `_commit_shape`'te yapılır."""
@@ -205,16 +176,14 @@ class XAgentCursor(AgentCursorBase):
             gc.free()
         self.d.sync()
 
-    def _draw(self, ring: int = 0) -> None:
-        """Ok imleci; ucu (HOT, HOT) noktasında. ring > 0 ise uçta tık halkası."""
+    def _draw(self) -> None:
+        """Ok imleci; ucu (HOT, HOT) noktasında."""
         if self._win is None:
             return
         if self.theme is not None:
-            self._draw_theme(ring)
+            self._draw_theme()
             return
         self._clear()
-        if ring:
-            self._ring(HOT, HOT, ring, PULSE, 2)
         edge, fill = self._spans
         e, f = self._alloc(EDGE), self._alloc(COLOR)
         for x, y, w in edge:
@@ -223,10 +192,10 @@ class XAgentCursor(AgentCursorBase):
             self._rect(f, HOT + x, HOT + y, w, 1)
         self._commit_shape()
 
-    def _draw_theme(self, ring: int) -> None:
-        """Tema imleci + (varsa) kenarı yumuşak tık halkası, tek ARGB görüntü."""
+    def _draw_theme(self) -> None:
+        """Tema imleci, tek ARGB görüntü (yumuşak kenarlı)."""
         X = self.X
-        frame = compose_frame(self.theme, self.box, ring)
+        frame = compose_frame(self.theme, self.box)
         thr = 1 if self._composited() else 128
         rects = alpha_spans(frame, self.box, thr) or [(0, 0, 1, 1)]
         try:

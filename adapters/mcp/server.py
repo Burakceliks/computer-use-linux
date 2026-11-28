@@ -211,13 +211,13 @@ def computer_use_linux_click_at(x: float, y: float, button: str = "left", double
 
 @mcp.tool()
 @_tool_errors
-def cul_cursor(x: Optional[float] = None, y: Optional[float] = None, click: bool = False,
+def cul_cursor(x: Optional[float] = None, y: Optional[float] = None,
                      hide: bool = False, from_screenshot: bool = True) -> dict:
     """Move the agent's OWN visible pointer so the user can see where you act.
 
     This is a separate on-screen arrow, not the user's mouse: it never moves
-    their pointer, steals focus or blocks clicks. click=True shows a click
-    ring (no real click — use computer_use_linux_click_at for that). hide=True hides it.
+    their pointer, steals focus or blocks clicks, and it does not click (use
+    computer_use_linux_click_at for that). hide=True hides it.
     Coordinates work like computer_use_linux_click_at. Linux (X11/XWayland), Windows
     and macOS (preview).
     """
@@ -227,7 +227,7 @@ def cul_cursor(x: Optional[float] = None, y: Optional[float] = None, click: bool
     if x is None or y is None:
         raise ValueError("x and y are required unless hide=True")
     sx, sy = nr.screen_point(x, y, from_screenshot)
-    return {"ok": bool(nr.cursor(sx, sy, click=click)), "at": [sx, sy]}
+    return {"ok": bool(nr.cursor(sx, sy)), "at": [sx, sy]}
 
 
 @mcp.tool()

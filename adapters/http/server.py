@@ -22,7 +22,7 @@ API (hepsi POST, JSON gövde; GET /health ve GET /caps de var):
   POST /window_action {ref, action}         activate | close | minimize
   POST /click_at {x, y, button, double, from_screenshot}
   POST /scroll  {steps, x, y}   POST /drag {x1, y1, x2, y2}
-  POST /cursor  {x, y, click, from_screenshot}   POST /cursor_hide   ajanın görünür imleci
+  POST /cursor  {x, y, from_screenshot}   POST /cursor_hide   ajanın görünür imleci
   POST /terminals               POST /terminal_read {ref, history}
   POST /terminal_send {ref, text, enter, keys}
   POST /run     {command, session, timeout}
@@ -214,7 +214,7 @@ def _dispatch(method: str, body: dict):
     if method == "cursor":
         x, y = nr.screen_point(float(_need(body, "x")), float(_need(body, "y")),
                                bool(body.get("from_screenshot", False)))
-        return {"ok": nr.cursor(x, y, click=bool(body.get("click"))), "at": [x, y]}
+        return {"ok": nr.cursor(x, y), "at": [x, y]}
     if method == "cursor_hide":
         return {"ok": nr.cursor_hide()}
     if method == "scroll":

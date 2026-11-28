@@ -1010,9 +1010,8 @@ class ComputerUseLinux:
             delay = min(delay * 1.5, 0.5)
 
     # ------------------------------------------------- görünür fare imleci
-    def cursor(self, x: int, y: int, click: bool = False,
-               button: int = 1, visible: bool = True) -> bool:
-        """AJANIN KENDİ imlecini (x,y)'ye götür; istenirse tık halkası göster.
+    def cursor(self, x: int, y: int, visible: bool = True) -> bool:
+        """AJANIN KENDİ imlecini (x,y)'ye götür (gerçek tık değil).
 
         Kullanıcının faresine DOKUNMAZ: imleç boyutunda, her şeyin üstünde,
         tıklamaları arkaya geçiren küçük bir penceredir (Linux: X11/XWayland
@@ -1023,8 +1022,6 @@ class ComputerUseLinux:
         if visible:
             ac.send("SHOW")
         ac.send(f"MOVE {int(x)} {int(y)}")   # yanıt hareket bitince gelir
-        if click:
-            ac.send("CLICK")
         return True
 
     def cursor_move(self, x: int, y: int, steps: int = 24,

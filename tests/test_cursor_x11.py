@@ -120,8 +120,8 @@ else:
     check("tema pikseli ekranda (ucu hedefte hizalı)", inside != (255, 255, 255), str(inside))
     far = px(500 - theme.hot_x + theme.w + 3, 400 - theme.hot_y + theme.h + 3)
     check("tema imleci dışı saydam", far == (255, 255, 255), str(far))
-    cur.pulse()
-    check("tık halkası sonrası imleç yerinde", px(500 - theme.hot_x + ox, 400 - theme.hot_y + oy) == inside)
+    cur._draw()
+    check("yeniden çizim sonrası imleç yerinde", px(500 - theme.hot_x + ox, 400 - theme.hot_y + oy) == inside)
     cur.close()
 
 # ------------------------------------- daemon + facade (ayrı süreç, Unix soketi)

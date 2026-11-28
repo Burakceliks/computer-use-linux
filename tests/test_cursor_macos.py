@@ -111,10 +111,7 @@ check("setFrameOrigin prototipi CGPoint", moves and moves[-1][4] == (mc.CGPoint,
 check("hareket ara kareler üretti", len(moves) > 2, str(len(moves)))
 check("hareket boyunca olaylar işlendi (pump)", bool(o.find("drain")))
 
-o.calls.clear()
-cur.pulse()
-check("tık halkası yok: pulse hiçbir şey çizmez", not o.calls, str(o.calls[:3]))
-check("setOpacity float prototipi", all(c[4] == (mc.ctypes.c_float,) for c in o.find("setOpacity:")))
+check("tık halkası katmanı yok", not hasattr(cur, "ring"))
 
 o.calls.clear()
 cur.set_visible(False)

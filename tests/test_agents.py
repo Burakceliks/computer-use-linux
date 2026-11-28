@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as home, \
               agent_cursor.sock_path().endswith("-mavi-ajan.sock"), agent_cursor.sock_path())
         ac = importlib.reload(agent_cursor)
         check("imleç daemon'ı ajan rengini kullanır",
-              ac.COLOR == agent.color("mavi-ajan") and ac.PULSE == ac.COLOR, str(ac.COLOR))
+              ac.COLOR == agent.color("mavi-ajan"), str(ac.COLOR))
     ac = importlib.reload(agent_cursor)
     check("kimliksiz imleç yeşil ve eski soket adı",
           ac.COLOR == agent.DEFAULT_COLOR and ac.sock_path().endswith(f"-{ac.PROTO}.sock"))
@@ -132,8 +132,6 @@ with tempfile.TemporaryDirectory() as home, \
 
 # ------------------------------------------------- Material Bibata imleç teması
 from computer_use_linux import agent as ag2  # noqa: E402
-from computer_use_linux import agent_cursor as ac2  # noqa: E402
-from computer_use_linux.cursor_theme import CursorImage  # noqa: E402
 
 with tempfile.TemporaryDirectory() as home:
     icons = os.path.join(home, "icons")
@@ -152,13 +150,6 @@ with tempfile.TemporaryDirectory() as home:
         check("her ajana ayrı tema", len(set(got)) == 3, str(got))
     ag2._themes_cache = None
 
-    def img(pixels):
-        return CursorImage(len(pixels), 1, 0, 0, b"".join(bytes(p) for p in pixels), "test")
-    # BGRA: turuncu (r=255,g=140,b=40) + siyah kenar + beyaz
-    a = ac2.accent(img([(40, 140, 255, 255), (0, 0, 0, 255), (255, 255, 255, 255), (40, 140, 255, 0)]))
-    check("tık halkası imlecin vurgu rengini alır", a == (255, 140, 40), str(a))
-    check("renksiz (gri) imleçte halka varsayılan kalır",
-          ac2.accent(img([(0, 0, 0, 255), (128, 128, 128, 255)])) is None)
 
 ok = sum(1 for _, o in results if o)
 print(f"AJANLAR: {ok} geçti, {len(results) - ok} başarısız")

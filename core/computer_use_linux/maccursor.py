@@ -22,7 +22,7 @@ import ctypes.util
 import os
 import sys
 
-from .agent_cursor import BOX, HOT, PULSE, RINGS, AgentCursorBase
+from .agent_cursor import BOX, HOT, AgentCursorBase
 
 NS_BACKING_BUFFERED = 2
 NS_ACCESSORY = 1                                   # NSApplicationActivationPolicyAccessory
@@ -97,19 +97,13 @@ class CoreGraphics:
         cg = ctypes.cdll.LoadLibrary(CORE_GRAPHICS)
         cg.CGMainDisplayID.restype = ctypes.c_uint32
         cg.CGDisplayBounds.restype, cg.CGDisplayBounds.argtypes = CGRect, [ctypes.c_uint32]
-        cg.CGColorCreateGenericRGB.restype = ctypes.c_void_p
-        cg.CGColorCreateGenericRGB.argtypes = [ctypes.c_double] * 4
         self.cg = cg
 
     def main_height(self) -> float:
         return self.cg.CGDisplayBounds(self.cg.CGMainDisplayID()).size.height
 
-    def rgba(self, r: float, g: float, b: float, a: float):
-        return self.cg.CGColorCreateGenericRGB(r, g, b, a)
-
 
 B = ctypes.c_bool
-D = ctypes.c_double
 L = ctypes.c_long
 UL = ctypes.c_ulong
 P = ctypes.c_void_p
@@ -162,13 +156,6 @@ class MacAgentCursor(AgentCursorBase):
         o.send(view, "setImageScaling:", NS_IMAGE_SCALE_NONE, restype=None, argtypes=(UL,))
         o.send(content, "addSubview:", view, restype=None, argtypes=(P,))
 
-        self.ring = o.send(o.cls("CALayer"), "layer")
-        r, g, b = (c / 255 for c in PULSE)
-        o.send(self.ring, "setBorderColor:", self.cg.rgba(r, g, b, 1.0), restype=None, argtypes=(P,))
-        o.send(self.ring, "setBorderWidth:", 2.0, restype=None, argtypes=(D,))
-        o.send(self.ring, "setHidden:", True, restype=None, argtypes=(B,))
-        o.send(o.send(content, "layer"), "addSublayer:", self.ring, restype=None, argtypes=(P,))
-
         self._place(self.x, self.y)
         o.send(self.win, "orderFrontRegardless", restype=None)
         self.pump()
@@ -183,22 +170,8 @@ class MacAgentCursor(AgentCursorBase):
         ox, oy = self.origin(x, y)
         self.o.send(self.win, "setFrameOrigin:", CGPoint(ox, oy), restype=None, argtypes=(CGPoint,))
 
-    def _draw(self, ring: int = 0) -> None:
-        o = self.o
-        tx = o.cls("CATransaction")
-        o.send(tx, "begin", restype=None)
-        o.send(tx, "setDisableActions:", True, restype=None, argtypes=(B,))
-        if ring:
-            cy = self.box - HOT                    # katmanda y yukarı
-            fade = max(0.0, 1.0 - (ring - 5) / 12)
-            rect = CGRect(CGPoint(HOT - ring, cy - ring), CGSize(2 * ring, 2 * ring))
-            o.send(self.ring, "setFrame:", rect, restype=None, argtypes=(CGRect,))
-            o.send(self.ring, "setCornerRadius:", float(ring), restype=None, argtypes=(D,))
-            o.send(self.ring, "setOpacity:", 0.85 * fade, restype=None, argtypes=(ctypes.c_float,))
-            o.send(self.ring, "setHidden:", False, restype=None, argtypes=(B,))
-        else:
-            o.send(self.ring, "setHidden:", True, restype=None, argtypes=(B,))
-        o.send(tx, "commit", restype=None)
+    def _draw(self) -> None:
+        """Görüntü NSImageView'da durur: yeniden çizilecek bir şey yok."""
         self.pump()
 
     def pump(self) -> None:

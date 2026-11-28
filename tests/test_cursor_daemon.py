@@ -39,8 +39,8 @@ class Dummy(ac.AgentCursorBase):
     def _place(self, x, y):
         self.x, self.y = x, y
 
-    def _draw(self, ring=0):
-        self.log.append(("draw", ring))
+    def _draw(self):
+        self.log.append(("draw",))
 
     def move_to(self, x, y, duration=None):
         self.busy += 1
@@ -150,16 +150,14 @@ def run(kind: str) -> None:
 run("unix")
 run("tcp")
 
-# kare çizimi saf Python: cairo olmadan da imleç + halka
+# kare çizimi saf Python: cairo olmadan da imleç
 img = ac.builtin_arrow()
 f0 = ac.compose_frame(img, ac.BOX)
-f1 = ac.compose_frame(img, ac.BOX, ring=11)
 tip = (ac.HOT * ac.BOX + ac.HOT) * 4
 check("yerleşik ok: ucu HOT noktasında opak", f0[tip + 3] == 255)
-ring_px = ((ac.HOT) * ac.BOX + ac.HOT - 11) * 4               # halkanın sol noktası
-check("halka uçtan 11 px uzakta çizildi", f1[ring_px + 3] > 100 and f0[ring_px + 3] == 0,
-      f"alfa {f1[ring_px + 3]}")
-check("köşe saydam", f1[-1] == 0 and f0[3] == 0)
+left = ((ac.HOT) * ac.BOX + ac.HOT - 11) * 4                  # ucun 11 px solu
+check("ucun dışı saydam (halka yok)", f0[left + 3] == 0, f"alfa {f0[left + 3]}")
+check("köşe saydam", f0[-1] == 0 and f0[3] == 0)
 
 print(f"İMLEÇ DAEMON: {sum(results)}/{len(results)}")
 sys.exit(0 if all(results) else 1)

@@ -42,25 +42,23 @@ import threading
 import time
 from typing import Optional
 
-BOX = 56                       # pencere kenarı (px) — ok + tık halkası sığsın
+BOX = 56                       # pencere kenarı (px) — ok sığsın
 IDLE_SEC = 3.0                 # son komuttan bu kadar sonra imleç gizlenir
 LINGER_SEC = 900.0             # gizli daemon bu kadar boşta kalırsa kapanır (yeniden başlatma maliyeti yok)
 HOT = 16                       # okun ucunun pencere içindeki yeri (x = y); hedef nokta
 COLOR = (0x6e, 0xe7, 0xa8)     # yerleşik ok dolgusu #6ee7a8
 EDGE = (0x10, 0x14, 0x12)      # yerleşik ok kenarı
-PULSE = (0x6e, 0xe7, 0xa8)     # tık halkası
 # Paralel ajanlar (CUL_AGENT): her ajanın daemon'ı ayrı süreçtir ve kendi
 # renginde yerleşik oku çizer (tema imleci herkeste aynı görünürdü).
-# Material Bibata teması kuruluysa ok o temadan çizilir, halka temanın rengini alır.
+# Material Bibata teması kuruluysa ok o temadan çizilir.
 AGENT_THEME: Optional[str] = None
 if os.environ.get("CUL_AGENT", "").strip():
     try:
         from . import agent as _agent
     except ImportError:                       # betik olarak çalıştırıldı
         from computer_use_linux import agent as _agent
-    COLOR = PULSE = _agent.color()
+    COLOR = _agent.color()
     AGENT_THEME = _agent.theme()
-RINGS = (6, 10, 14)            # tık halkasının kareleri (yarıçap, px) — kısa ve sade
 
 # Standart ok imleci (ucu 0,0'da; birim = piksel). Breeze/Adwaita oranları.
 ARROW = [(0, 0), (0, 22), (5.2, 17), (9.2, 26.5), (13.6, 24.6), (9.6, 15.8), (16.5, 15.8)]
@@ -172,53 +170,16 @@ def theme_cursor(theme: Optional[str] = None):
         return None
 
 
-def accent(img) -> Optional[tuple[int, int, int]]:
-    """İmlecin vurgu rengi: tam opak piksellerin en doygun üçte birinin
-    ortalaması (tık halkası imleçle aynı renkte olsun). Bulunamazsa None."""
-    px = []
-    a = img.argb
-    for i in range(0, len(a), 4):
-        if a[i + 3] == 255:
-            b, g, r = a[i], a[i + 1], a[i + 2]
-            px.append((max(r, g, b) - min(r, g, b), r, g, b))
-    if not px:
-        return None
-    px.sort(reverse=True)
-    top = px[:max(1, len(px) // 3)]
-    if top[0][0] < 40:                         # gri/siyah/beyaz tema: halka varsayılan
-        return None
-    n = len(top)
-    return (sum(p[1] for p in top) // n, sum(p[2] for p in top) // n, sum(p[3] for p in top) // n)
-
-
 def frame_box(img) -> int:
-    """İmleç ve halka sığacak kare pencere kenarı."""
+    """İmlecin sığacağı kare pencere kenarı."""
     return max(BOX, HOT - img.hot_x + img.w + 2, HOT - img.hot_y + img.h + 2)
 
 
-def compose_frame(img, box: int, ring: int = 0) -> bytes:
-    """box×box BGRA (ön-çarpılmış) kare: uçta halka + imleç (ucu HOT,HOT).
+def compose_frame(img, box: int) -> bytes:
+    """box×box BGRA (ön-çarpılmış) kare: imleç, ucu (HOT, HOT) noktasında.
 
-    Saf Python — cairo gerekmez; Windows ve macOS'ta da aynı kare çıkar.
-    Halka 2 px kalınlığında, kenarları yumuşatılmış; imleç halkanın üstüne
-    "over" kuralıyla bindirilir."""
+    Saf Python — cairo gerekmez; Windows ve macOS'ta da aynı kare çıkar."""
     out = bytearray(box * box * 4)
-    if ring:
-        r, g, b = PULSE
-        fade = max(0.0, 1.0 - (ring - 5) / 12)
-        peak = 0.85 * fade
-        c = HOT + 0.5
-        lo, hi = max(0, int(c - ring - 3)), min(box, int(c + ring + 3))
-        for py in range(lo, hi):
-            for px in range(lo, hi):
-                d = abs(math.hypot(px + 0.5 - c, py + 0.5 - c) - ring)
-                cov = max(0.0, min(1.0, 1.5 - d))     # 2 px çizgi: |d|≤0.5 tam, 1.5'te sıfır
-                if cov <= 0:
-                    continue
-                a = peak * cov
-                i = (py * box + px) * 4
-                out[i:i + 4] = bytes((int(b * a + 0.5), int(g * a + 0.5), int(r * a + 0.5),
-                                      int(255 * a + 0.5)))
     ox, oy = HOT - img.hot_x, HOT - img.hot_y
     src = img.argb
     for y in range(img.h):
@@ -265,7 +226,7 @@ class AgentCursorBase:
     """Arka uçların ortak davranışı. Alt sınıf şunları sağlar:
 
         _place(x, y)     pencereyi ucu (x, y)'de olacak şekilde taşı (hızlı, beklemesiz)
-        _draw(ring=0)    kareyi çiz (ring > 0 → tık halkası)
+        _draw()          kareyi çiz
         set_visible(v)   göster / gizle
         close()          pencereyi yok et
         pump()           pencere sisteminin bekleyen olaylarını işle (gerekiyorsa)
@@ -317,9 +278,6 @@ class AgentCursorBase:
         self._place(x, y)
         self._end_move()
 
-    def pulse(self) -> None:
-        """Tık halkası kaldırıldı: CLICK yalnızca eski istemcilerle uyum için
-        kabul edilir, hiçbir şey çizmez ve kuyruğu bekletmez."""
 
 
 # ------------------------------------------------------------------ taşıma
@@ -445,7 +403,7 @@ def _execute(cursor, cmd: list[str]) -> str:
     if c == "MOVE":
         cursor.move_to(float(cmd[1]), float(cmd[2]), float(cmd[3]) if len(cmd) > 3 else None)
     elif c == "CLICK":
-        cursor.pulse()
+        pass            # eski istemcilerle uyum: tık halkası yok, hiçbir şey çizilmez
     elif c == "SHOW":
         cursor.set_visible(True)
     elif c == "HIDE":

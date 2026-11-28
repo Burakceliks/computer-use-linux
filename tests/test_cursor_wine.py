@@ -191,10 +191,8 @@ def main() -> int:
             f.write(b"P6 120 120 255\n" + b"".join(px[i + 2::-1][:3] if i else px[2::-1]
                                                   for i in range(0, len(px), 4)))
 
-    t0 = time.monotonic()
-    cur.pulse()
-    check("tık halkası çizildi, imleç yerinde", rect(cur.hwnd)[:2] == (400 - ac.HOT, 300 - ac.HOT),
-          f"{time.monotonic() - t0:.2f}s")
+    cur._draw()
+    check("yeniden çizim sonrası imleç yerinde", rect(cur.hwnd)[:2] == (400 - ac.HOT, 300 - ac.HOT))
 
     cur.set_visible(False)
     check("HIDE gizler", not u.IsWindowVisible(cur.hwnd))

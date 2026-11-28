@@ -189,7 +189,6 @@ class FakeCursor:
     def pump(self): pass
     def set_visible(self, v): pass
     def move_to(self, x, y, duration=None): pass
-    def pulse(self): pass
     def close(self): self.closed = True
 
 
@@ -216,9 +215,6 @@ if os.name != "nt":
             self.log = []
         def set_visible(self, v): self.log.append(("vis", v))
         def move_to(self, x, y, duration=None): self.log.append(("move", x, y))
-        def pulse(self):
-            time.sleep(0.3)
-            self.log.append(("pulse",))
 
     with tempfile.TemporaryDirectory() as tmp, \
             mock.patch.object(ac, "sock_path", lambda: os.path.join(tmp, "c.sock")):
@@ -229,18 +225,19 @@ if os.name != "nt":
         t0 = time.monotonic()
         out = REAL_BATCH(["SHOW", "MOVE 10 20", "CLICK"], wait=2)
         took = time.monotonic() - t0
-        check("batch: iki yanıt döner, halkayı beklemez",
+        check("batch: iki yanıt döner, CLICK'i beklemez",
               out == ["OK", "OK"] and took < 0.25, f"{out} {took:.2f}s")
         time.sleep(0.5)
-        check("batch: bekletilmeyen CLICK yine çalışır", ("pulse",) in cur.log, str(cur.log))
+        check("batch: eski CLICK kabul edilir, hiçbir şey çizmez",
+              [e for e in cur.log if e[0] != "vis"] == [("move", 10.0, 20.0)], str(cur.log))
         cur.log.clear()
         t0 = time.monotonic()
         out = REAL_BATCH(["SHOW", "MOVE 50 60", "CLICK"], wait=0)
         took = time.monotonic() - t0
         check("batch wait=0: hemen döner", out == [] and took < 0.05, f"{took:.3f}s")
         time.sleep(0.6)
-        check("batch wait=0: istemci kapansa da üç komut sırayla çalışır",
-              cur.log[-2:] == [("move", 50.0, 60.0), ("pulse",)], str(cur.log))
+        check("batch wait=0: istemci kapansa da komutlar çalışır",
+              [e for e in cur.log if e[0] == "move"] == [("move", 50.0, 60.0)], str(cur.log))
         time.sleep(0.4)
         check("boşta imleç gizlenir, süreç yaşar",
               cur.log[-1] == ("vis", False) and th.is_alive() and not cur.closed, str(cur.log))
