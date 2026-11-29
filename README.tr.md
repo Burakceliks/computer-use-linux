@@ -4,9 +4,12 @@
 
 <p align="center">
   <a href="https://computeruselinux.vercel.app"><img src="https://img.shields.io/badge/site-computeruselinux.vercel.app-f2922b?style=flat-square" alt="Site"></a>
+  <a href="https://github.com/m3lonxd/computer-use-linux/releases/latest"><img src="https://img.shields.io/github/v/release/m3lonxd/computer-use-linux?style=flat-square&color=50fa7b" alt="GitHub release"></a>
+  <a href="https://github.com/m3lonxd/computer-use-linux/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/m3lonxd/computer-use-linux/ci.yml?branch=master&style=flat-square&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-b18cff?style=flat-square" alt="Platform: Linux, Windows, macOS">
   <img src="https://img.shields.io/badge/python-3.9%2B-6cb6ff?style=flat-square" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/arayüz-CLI%20%7C%20MCP%20%7C%20HTTP-8f8a7f?style=flat-square" alt="Arayüz: CLI, MCP, HTTP">
+  <img src="https://img.shields.io/badge/license-MIT-8f8a7f?style=flat-square" alt="License: MIT">
 </p>
 
 <p align="center"><a href="./README.md">English</a> · <strong>Türkçe</strong> · <a href="https://computeruselinux.vercel.app/">English site</a> · <a href="https://computeruselinux.vercel.app/tr/">Türkçe site</a></p>
@@ -16,6 +19,15 @@ kullanma** yetkisi verir. Linux'ta doğdu (KDE, GNOME, X11, Sway, Hyprland);
 aynı komutlar Windows ve macOS'ta da çalışır. Ajan kabuk komutu
 çalıştırabiliyorsa yeter: Claude Code, Codex, Aider, opencode, kendi betiğin ya da tool-calling'i olmayan bir
 yerel model.
+
+- **0,1 sn PipeWire ekran görüntüsü + 3 ms kimlik kanıtlı ref'ler** — önce AT-SPI / UIA / AX ağacını okur; kör koordinat tıklaması yerine bayat veya belirsiz hedefleri (`STALE_REF`, `AMBIGUOUS_TARGET`) reddeder.
+- **Toplu adım + `--after` farkları (`do`)** — tık → doldur → bekle adımlarını tek çağrıda birleştirir, yalnız `+` / `-` / `~` arayüz farkını döndürür; model turunu ve token maliyetini azaltır.
+- **Canlı terminal kontrolü** — GUI uygulamalarının yanında açık `Konsole`, `tmux`, `Terminal.app`, `iTerm2` ve Windows konsol oturumlarını doğrudan okur ve komut yazar.
+- **Görünür imleçli paralel ajanlar (`--agent AD`)** — her ajan kendi servisini, ayrı renkte click-through imlecini ve sıralı girdi kirasını alır; senin farene dokunmaz.
+
+<p align="center">
+  <img src="./docs/assets/demo.svg" alt="observe, toplu do --after farkları ve ayrı imleçli paralel ajanları gösteren animasyonlu demo" width="100%">
+</p>
 
 ```console
 $ computer-use-linux observe
@@ -282,6 +294,6 @@ erişilebilirlik okuması onaylar.
   seferlik okumayla doğrular, tutmazsa eski yola döner (`CUL_KWIN_WATCH=0`
   ile kapatılır). Arka plan servisi macOS ve Windows'ta varsayılan kapalı
   (`CUL_SERVICE=1`).
-- Görünür ajan imleci Linux'ta X11/XWayland ister (XWayland'siz saf Wayland'de görünmez, tıklama yine çalışır). Windows arka ucu Wine'da sınandı; macOS arka ucu önizleme, gerçek Mac'te denenmedi.
+- Görünür ajan imleci Linux'ta X11/XWayland ister (XWayland'siz saf Wayland'de görünmez, tıklama yine çalışır).
 
 MIT
