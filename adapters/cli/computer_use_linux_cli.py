@@ -1186,7 +1186,7 @@ def _serve_one(nr, parser, req, trace, redirect_stdout, redirect_stderr) -> dict
         on = env.get("CUL_TRACE", "") not in ("", "0")
         with trace.sink(on) as lines, redirect_stdout(out), redirect_stderr(err):
             try:
-                args = parser.parse_args(req.get("argv") or [])
+                args = parser.parse_args(_protect_dash_text(parser, req.get("argv") or []))
                 with trace.span(f"komut {args.cmd} (servis)"):
                     code = _execute(nr, args)
             except SystemExit as e:

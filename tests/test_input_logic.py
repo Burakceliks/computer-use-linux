@@ -292,6 +292,20 @@ with _nr_scroll._scope():
           _scrolled is True and _nr_scroll.desktop.calls == [(3, 0)] and _nr_scroll._memo == {},
           f"scrolled={_scrolled} calls={_nr_scroll.desktop.calls} memo={_nr_scroll._memo!r}")
 
+# -------------------------- servis _serve_one '-' ile başlayan metni korur
+from contextlib import redirect_stderr, redirect_stdout  # noqa: E402
+from computer_use_linux import trace as _trace  # noqa: E402
+
+_serve_args = []
+with mock.patch.object(cli, "_execute", lambda _nr, a: (_serve_args.append(a), 0)[1]):
+    _serve_reply = cli._serve_one(
+        None, parser, {"argv": ["type", "--status"]},
+        _trace, redirect_stdout, redirect_stderr,
+    )
+check("servis _serve_one '--' metin argümanını korur",
+      _serve_reply["code"] == 0 and len(_serve_args) == 1 and _serve_args[0].text == "--status",
+      f"reply={_serve_reply!r} args={_serve_args!r}")
+
 ok = sum(1 for _, o in results if o)
 print(f"GİRİŞ MANTIĞI: {ok} geçti, {len(results) - ok} başarısız")
 sys.exit(0 if ok == len(results) else 1)
