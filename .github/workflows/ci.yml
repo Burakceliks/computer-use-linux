@@ -46,6 +46,21 @@ jobs:
             test_cursor_daemon.py \
             test_cursor_macos.py \
             test_gnome_logic.py \
+            test_models.py \
+            test_trace.py \
+            test_lease.py \
+            test_agent_identity.py \
+            test_png_helpers.py \
+            test_launch_helpers.py \
+            test_terminals_logic.py \
+            test_tui_backend.py \
+            test_platform_base.py \
+            test_desktop_scope.py \
+            test_cli_parser.py \
+            test_agent_loop.py \
+            test_http_server_edges.py \
+            test_kwin_logic.py \
+            test_install_script.py \
             test_speed.py; do
             echo "=== Running tests/$t ==="
             env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python "tests/$t"
