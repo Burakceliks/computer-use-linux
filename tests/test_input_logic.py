@@ -249,6 +249,28 @@ sys.exit(c._serve({sock!r}))
     check("servis kod değişince kapanır (eski izleyiciler KWin'de birikmez)",
           alive and rc == 0 and not os.path.exists(sock), f"canlıydı={alive} rc={rc}")
 
+# -------------------------- _click_backend kapsam içi önbelleği temizler
+from contextlib import nullcontext  # noqa: E402
+from computer_use_linux import desktop as _desktop  # noqa: E402
+
+
+class _FakeClickGui:
+    def click(self, bref):
+        return True
+
+
+_nr_click = object.__new__(_desktop.ComputerUseLinux)
+_nr_click.long_lived = False
+_nr_click._memo = None
+_nr_click._backends = {"gui": _FakeClickGui()}
+_nr_click._safe_rect = lambda bref: (None, False)
+_nr_click._lease = lambda: nullcontext()
+with _nr_click._scope():
+    _nr_click._memo["stale"] = ["old"]
+    _clicked = _nr_click._click_backend("@a:e1")
+    check("_click_backend başarılı erişilebilirlik tıkında _memo'yu temizler",
+          _clicked is True and _nr_click._memo == {}, repr(_nr_click._memo))
+
 ok = sum(1 for _, o in results if o)
 print(f"GİRİŞ MANTIĞI: {ok} geçti, {len(results) - ok} başarısız")
 sys.exit(0 if ok == len(results) else 1)

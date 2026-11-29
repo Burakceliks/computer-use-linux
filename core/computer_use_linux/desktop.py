@@ -445,6 +445,7 @@ class ComputerUseLinux:
                     ok_rect = bool(rect and rect[2] > 0 and rect[3] > 0)
             with trace.span("gönderim"):
                 if gui.click(bref):
+                    self._forget()
                     return True
                 # Eylem sunmayan öğe: ortasına gerçek tık — yalnızca konum
                 # kanıtlıysa (pencere dışına düşen konum başka bir şeye basardı).
