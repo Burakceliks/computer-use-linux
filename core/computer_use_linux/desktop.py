@@ -685,6 +685,7 @@ class ComputerUseLinux:
                 self.desktop.scroll(int(dy), int(dx))
                 if back is not None:
                     self.desktop.move(*back)
+            self._forget()
         return True
 
     def drag(self, x1: int, y1: int, x2: int, y2: int, button: str = "left",
