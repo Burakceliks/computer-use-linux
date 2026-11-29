@@ -271,6 +271,27 @@ with _nr_click._scope():
     check("_click_backend başarılı erişilebilirlik tıkında _memo'yu temizler",
           _clicked is True and _nr_click._memo == {}, repr(_nr_click._memo))
 
+# -------------------------- scroll() kapsam içi önbelleği temizler
+class _FakeScrollDesktop:
+    def __init__(self):
+        self.calls = []
+
+    def scroll(self, dy, dx):
+        self.calls.append((dy, dx))
+
+
+_nr_scroll = object.__new__(_desktop.ComputerUseLinux)
+_nr_scroll.long_lived = False
+_nr_scroll._memo = None
+_nr_scroll.desktop = _FakeScrollDesktop()
+_nr_scroll._lease = lambda: nullcontext()
+with _nr_scroll._scope():
+    _nr_scroll._memo["stale"] = ["old"]
+    _scrolled = _nr_scroll.scroll(3)
+    check("scroll() kapsam içi _memo'yu temizler",
+          _scrolled is True and _nr_scroll.desktop.calls == [(3, 0)] and _nr_scroll._memo == {},
+          f"scrolled={_scrolled} calls={_nr_scroll.desktop.calls} memo={_nr_scroll._memo!r}")
+
 ok = sum(1 for _, o in results if o)
 print(f"GİRİŞ MANTIĞI: {ok} geçti, {len(results) - ok} başarısız")
 sys.exit(0 if ok == len(results) else 1)
