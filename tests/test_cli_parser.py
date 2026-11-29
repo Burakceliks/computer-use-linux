@@ -1,0 +1,40 @@
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "adapters" / "cli"))
+
+import computer_use_linux_cli as cli
+
+
+class TestCliParser(unittest.TestCase):
+    def test_build_parser_basic_commands(self):
+        p = cli.build_parser()
+        a1 = p.parse_args(["--json", "windows"])
+        self.assertTrue(a1.json)
+        self.assertEqual(a1.cmd, "windows")
+
+        a2 = p.parse_args(["window", "win:abc", "activate"])
+        self.assertEqual((a2.ref, a2.action), ("win:abc", "activate"))
+
+        a3 = p.parse_args(["click", "10", "20", "--right", "--double"])
+        self.assertTrue(a3.right and a3.double)
+        self.assertEqual(a3.target, ["10", "20"])
+
+    def test_norm_argv_and_protect_dash_text(self):
+        self.assertEqual(cli._norm_argv(["windows", "--json"]), ["--json", "windows"])
+        self.assertEqual(cli._norm_argv(["launch", "app", "--json"]), ["launch", "app", "--json"])
+
+        p = cli.build_parser()
+        protected = cli._protect_dash_text(p, ["term-send", "t:1", "-ls", "--key", "Enter"])
+        self.assertEqual(protected, ["term-send", "--key", "Enter", "--", "t:1", "-ls"])
+
+        plain = ["term-send", "t:1", "pwd"]
+        self.assertEqual(cli._protect_dash_text(p, plain), plain)
+        with_sep = ["type", "--", "-rf"]
+        self.assertEqual(cli._protect_dash_text(p, with_sep), with_sep)
+
+
+if __name__ == "__main__":
+    unittest.main()
