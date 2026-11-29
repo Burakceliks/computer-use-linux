@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420" role="img" aria-label="Animated preview of computer-use-linux: observe windows and terminals, batch UI actions with --after diffs, and run parallel agents with distinct visible cursors.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f1e1b"/>
+      <stop offset="1" stop-color="#111110"/>
+    </linearGradient>
+    <radialGradient id="glowOrange" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#f2922b" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#f2922b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowPurple" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#b18cff" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#b18cff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity=".035"/>
+    </pattern>
+    <clipPath id="card">
+      <rect width="920" height="420" rx="22"/>
+    </clipPath>
+    <path id="arrow" d="M0 0V19.5L5.2 14.8L8.6 22.6L12.2 21.1L8.9 13.4H15.6Z"/>
+    <style>
+      .mono { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12.5px; }
+      .mono-sm { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 11px; }
+      .sans { font-family: Inter, -apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif; }
+      .cap { font: 600 10.5px 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace; fill: #8f8a7f; letter-spacing: 0.9px; }
+      .panel { fill: #141311; fill-opacity: .92; stroke: #ffffff; stroke-opacity: .14; }
+      .bar-top { fill: #ffffff; fill-opacity: .05; }
+      .win { fill: #ffffff; fill-opacity: .045; stroke: #ffffff; stroke-opacity: .14; }
+      .line { fill: #ffffff; fill-opacity: .09; }
+      .prompt { fill: #f2922b; font-weight: 700; }
+      .cmd { fill: #ece8df; font-weight: 600; }
+      .muted { fill: #8f8a7f; }
+      .cream { fill: #ece8df; }
+      .blue { fill: #6cb6ff; }
+      .orange { fill: #f2922b; }
+      .purple { fill: #b18cff; }
+      .green { fill: #50fa7b; }
+
+      .beat1 { animation: b1 12s infinite; }
+      .beat2 { animation: b2 12s infinite; opacity: 0; }
+      .beat3 { animation: b3 12s infinite; opacity: 0; }
+
+      .pill1 { animation: p1 12s infinite; }
+      .pill2 { animation: p2 12s infinite; }
+      .pill3 { animation: p3 12s infinite; }
+
+      .ptr use { fill: #171715; stroke-width: 2; stroke-linejoin: round; }
+      .ring { fill: none; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+
+      .cur-res { animation: moveRes 12s ease-in-out infinite; }
+      .cur-res use { stroke: #6cb6ff; }
+      .cur-res .ring { stroke: #6cb6ff; animation: ringRes 12s linear infinite; }
+      .cur-res .tag { fill: #6cb6ff; font: 700 10.5px 'JetBrains Mono', ui-monospace, monospace; }
+
+      .cur-wri { animation: moveWri 12s ease-in-out infinite; }
+      .cur-wri use { stroke: #f2922b; }
+      .cur-wri .ring { stroke: #f2922b; animation: ringWri 12s linear infinite; }
+      .cur-wri .tag { fill: #f2922b; font: 700 10.5px 'JetBrains Mono', ui-monospace, monospace; }
+
+      .hit-res { fill: #6cb6ff; animation: hitRes 12s linear infinite; }
+      .hit-wri { fill: #f2922b; animation: hitWri 12s linear infinite; }
+      .lease-badge { animation: leasePulse 12s linear infinite; }
+
+      @keyframes b1 {
+        0%, 28% { opacity: 1; }
+        33%, 95% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+      @keyframes b2 {
+        0%, 29% { opacity: 0; }
+        34%, 61% { opacity: 1; }
+        66%, 100% { opacity: 0; }
+      }
+      @keyframes b3 {
+        0%, 62% { opacity: 0; }
+        67%, 95% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      @keyframes p1 {
+        0%, 29% { fill-opacity: .22; stroke-opacity: .75; }
+        34%, 95% { fill-opacity: .05; stroke-opacity: .16; }
+        100% { fill-opacity: .22; stroke-opacity: .75; }
+      }
+      @keyframes p2 {
+        0%, 29% { fill-opacity: .05; stroke-opacity: .16; }
+        34%, 62% { fill-opacity: .22; stroke-opacity: .75; }
+        67%, 100% { fill-opacity: .05; stroke-opacity: .16; }
+      }
+      @keyframes p3 {
+        0%, 62% { fill-opacity: .05; stroke-opacity: .16; }
+        67%, 96% { fill-opacity: .22; stroke-opacity: .75; }
+        100% { fill-opacity: .05; stroke-opacity: .16; }
+      }
+
+      @keyframes moveRes {
+        0% { transform: translate(620px, 118px); }
+        18%, 35% { transform: translate(668px, 118px); }
+        52%, 68% { transform: translate(750px, 146px); }
+        82%, 92% { transform: translate(656px, 152px); }
+        100% { transform: translate(620px, 118px); }
+      }
+      @keyframes moveWri {
+        0% { transform: translate(840px, 240px); }
+        22%, 38% { transform: translate(780px, 250px); }
+        55%, 74% { transform: translate(665px, 256px); }
+        84%, 94% { transform: translate(760px, 286px); }
+        100% { transform: translate(840px, 240px); }
+      }
+      @keyframes ringRes {
+        0%, 17% { opacity: 0; transform: scale(.35); }
+        20% { opacity: .95; }
+        28%, 66% { opacity: 0; transform: scale(1.7); }
+        74% { opacity: 0; transform: scale(.35); }
+        77% { opacity: .95; }
+        85%, 100% { opacity: 0; transform: scale(1.7); }
+      }
+      @keyframes ringWri {
+        0%, 42% { opacity: 0; transform: scale(.35); }
+        45% { opacity: .95; }
+        53%, 78% { opacity: 0; transform: scale(1.7); }
+        82% { opacity: 0; transform: scale(.35); }
+        85% { opacity: .95; }
+        93%, 100% { opacity: 0; transform: scale(1.7); }
+      }
+      @keyframes hitRes {
+        0%, 19% { fill-opacity: .12; }
+        22%, 50% { fill-opacity: .36; }
+        75%, 90% { fill-opacity: .36; }
+        100% { fill-opacity: .12; }
+      }
+      @keyframes hitWri {
+        0%, 44% { fill-opacity: .12; }
+        47%, 90% { fill-opacity: .36; }
+        100% { fill-opacity: .12; }
+      }
+      @keyframes leasePulse {
+        0%, 64% { stroke-opacity: .22; fill-opacity: .06; }
+        72%, 92% { stroke-opacity: .75; fill-opacity: .20; }
+        100% { stroke-opacity: .22; fill-opacity: .06; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .beat1, .beat2, .beat3, .pill1, .pill2, .pill3, .cur-res, .cur-wri, .ring, .hit-res, .hit-wri, .lease-badge { animation: none; }
+        .beat1 { opacity: 0; }
+        .beat2 { opacity: 1; }
+        .beat3 { opacity: 0; }
+        .cur-res { transform: translate(668px, 118px); }
+        .cur-wri { transform: translate(665px, 256px); }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="920" height="420" fill="url(#bg)"/>
+    <rect width="920" height="420" fill="url(#grid)"/>
+    <circle cx="220" cy="80" r="240" fill="url(#glowOrange)"/>
+    <circle cx="760" cy="340" r="240" fill="url(#glowPurple)"/>
+  </g>
+  <rect x=".5" y=".5" width="919" height="419" rx="21.5" fill="none" stroke="#ffffff" stroke-opacity=".14"/>
+
+  <!-- Left: Terminal Showcase -->
+  <rect class="panel" x="24" y="24" width="540" height="372" rx="14"/>
+  <path d="M24 38a14 14 0 0 1 14-14h512a14 14 0 0 1 14 14v22H24Z" class="bar-top"/>
+  <circle cx="44" cy="42" r="5" fill="#ff5f56"/>
+  <circle cx="62" cy="42" r="5" fill="#ffbd2e"/>
+  <circle cx="80" cy="42" r="5" fill="#27c93f"/>
+  <text class="cap" x="100" y="46">COMPUTER-USE-LINUX v0.7</text>
+
+  <!-- Beat pills -->
+  <g transform="translate(326 30)">
+    <rect class="pill1" width="66" height="22" rx="11" fill="#6cb6ff" stroke="#6cb6ff"/>
+    <text class="mono-sm cream" x="33" y="15" text-anchor="middle">observe</text>
+    <rect class="pill2" x="72" width="76" height="22" rx="11" fill="#50fa7b" stroke="#50fa7b"/>
+    <text class="mono-sm cream" x="110" y="15" text-anchor="middle">--after</text>
+    <rect class="pill3" x="154" width="72" height="22" rx="11" fill="#f2922b" stroke="#f2922b"/>
+    <text class="mono-sm cream" x="190" y="15" text-anchor="middle">--agent</text>
+  </g>
+
+  <!-- Beat 1: observe + open terminals -->
+  <g class="beat1 mono" transform="translate(42 94)">
+    <text y="0"><tspan class="prompt">$</tspan> <tspan class="cmd">computer-use-linux observe</tspan></text>
+    <text class="muted" y="28">Windows (6) — * active:</text>
+    <text class="cream" y="52">  * org.kde.konsole  <tspan class="muted">1920x1080</tspan>  api : claude</text>
+    <text class="cream" y="74">    firefox          <tspan class="muted">1920x1080</tspan>  Docs — Firefox</text>
+    <text class="muted" y="106">Open terminals (4):</text>
+    <text class="blue" y="130">  konsole:7891:1   <tspan class="cream">claude</tspan>   <tspan class="muted">~/projects/api</tspan></text>
+    <text class="blue" y="152">  konsole:29769:1  <tspan class="cream">ssh</tspan>      <tspan class="muted">deploy@staging</tspan></text>
+    <text y="190"><tspan class="prompt">$</tspan> <tspan class="cmd">computer-use-linux term-read konsole:29769:1</tspan></text>
+    <text class="muted" y="214"># reads live SSH / tmux / Konsole buffer directly</text>
+    <text y="246"><tspan class="prompt">$</tspan> <tspan class="cmd">computer-use-linux screenshot --region 1080 420 640 360</tspan></text>
+    <text class="green" y="270">✓ PipeWire stream ready (94 ms, active monitor)</text>
+  </g>
+
+  <!-- Beat 2: batch do + after diff + 3 ms fast path -->
+  <g class="beat2 mono" transform="translate(42 94)">
+    <text y="0"><tspan class="prompt">$</tspan> <tspan class="cmd">computer-use-linux do 'click-text "New"' \</tspan></text>
+    <text class="cmd" y="22">    'fill @s7k2:e9 "report.txt" --enter' \</text>
+    <text class="cmd" y="44">    'wait --element Saved' --after</text>
+    <text class="green" y="82">[1] ✓ click-text "New"          <tspan class="muted">(3 ms ref fast-path)</tspan></text>
+    <text class="green" y="106">[2] ✓ fill @s7k2:e9 "report.txt" --enter</text>
+    <text class="green" y="130">[3] ✓ wait --element Saved</text>
+    <text class="purple" y="168"># after @s7q9m1ab — Document</text>
+    <text class="green" y="192">+ [button] Close  <tspan class="blue">ref=@s7q9m1ab:e4</tspan></text>
+    <text class="muted" y="214">~ [label]  Saved report.txt</text>
+    <text class="muted" y="250"># 1 model turn instead of 4 screenshot loops</text>
+    <text class="orange" y="274"># identity proof rejects STALE_REF before clicking</text>
+  </g>
+
+  <!-- Beat 3: parallel agents + visible cursors + input lease -->
+  <g class="beat3 mono" transform="translate(42 94)">
+    <text y="0"><tspan class="prompt">$</tspan> <tspan class="cmd">computer-use-linux --agent <tspan class="blue">research</tspan> screenshot</tspan></text>
+    <text y="24"><tspan class="prompt">$</tspan> <tspan class="cmd">computer-use-linux --agent <tspan class="orange">writer</tspan> \</tspan></text>
+    <text class="cmd" y="46">    type "LGTM" --window win:{a41f}</text>
+    <text class="blue" y="88">[agent:research] own daemon · Sky Blue cursor</text>
+    <text class="blue" y="110">                 PipeWire frame captured (96 ms)</text>
+    <text class="orange" y="148">[agent:writer]   own daemon · Sunset cursor</text>
+    <text class="orange" y="170">                 lease acquired → raise → type → release</text>
+    <text class="green" y="212">✓ 0.2 s parallel execution (vs 4.75 s blocked)</text>
+    <text class="muted" y="248"># user mouse stays untouched; clicks pass through</text>
+    <text class="muted" y="272"># works on Linux (Wayland/X11), Windows, macOS</text>
+  </g>
+
+  <!-- Right: Live Desktop Preview -->
+  <rect class="panel" x="582" y="24" width="314" height="372" rx="14"/>
+  <path d="M582 38a14 14 0 0 1 14-14h286a14 14 0 0 1 14 14v22H582Z" class="bar-top"/>
+  <text class="cap" x="598" y="46">REAL DESKTOP · PARALLEL CURSORS</text>
+
+  <!-- Window 1: Firefox / Docs -->
+  <rect class="win" x="602" y="76" width="274" height="122" rx="10"/>
+  <rect class="bar-top" x="602" y="76" width="274" height="22" rx="10"/>
+  <text class="mono-sm muted" x="614" y="91">Docs — Mozilla Firefox</text>
+  <rect class="hit-res" x="618" y="110" width="112" height="24" rx="6"/>
+  <text class="mono-sm cream" x="628" y="126">[button] Search</text>
+  <rect class="line" x="738" y="110" width="120" height="24" rx="6"/>
+  <rect class="line" x="618" y="144" width="240" height="10" rx="5"/>
+  <rect class="line" x="618" y="164" width="170" height="10" rx="5"/>
+
+  <!-- Window 2: Kate / Document -->
+  <rect class="win" x="602" y="212" width="274" height="118" rx="10"/>
+  <rect class="bar-top" x="602" y="212" width="274" height="22" rx="10"/>
+  <text class="mono-sm muted" x="614" y="227">report.txt — Document</text>
+  <rect class="hit-wri" x="618" y="246" width="142" height="24" rx="6"/>
+  <text class="mono-sm cream" x="628" y="262">fill @s7k2:e9</text>
+  <rect class="line" x="768" y="246" width="90" height="24" rx="6"/>
+  <rect class="line" x="618" y="280" width="200" height="26" rx="6"/>
+  <text class="mono-sm green" x="628" y="297">+ [button] Close</text>
+
+  <!-- Input lease / telemetry strip -->
+  <g transform="translate(602 346)">
+    <rect class="lease-badge" width="274" height="32" rx="8" fill="#b18cff" stroke="#b18cff"/>
+    <text class="mono-sm cream" x="137" y="20" text-anchor="middle">0.1 s PipeWire · 3 ms ref · input lease</text>
+  </g>
+
+  <!-- Animated Cursors -->
+  <g class="ptr cur-res">
+    <circle class="ring" r="12"/>
+    <use href="#arrow"/>
+    <text class="tag" x="18" y="26">research</text>
+  </g>
+  <g class="ptr cur-wri">
+    <circle class="ring" r="12"/>
+    <use href="#arrow"/>
+    <text class="tag" x="18" y="26">writer</text>
+  </g>
+</svg>

@@ -4,14 +4,26 @@
 
 <p align="center">
   <a href="https://computeruselinux.vercel.app"><img src="https://img.shields.io/badge/site-computeruselinux.vercel.app-f2922b?style=flat-square" alt="Site"></a>
+  <a href="https://github.com/m3lonxd/computer-use-linux/releases/latest"><img src="https://img.shields.io/github/v/release/m3lonxd/computer-use-linux?style=flat-square&color=50fa7b" alt="GitHub release"></a>
+  <a href="https://github.com/m3lonxd/computer-use-linux/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/m3lonxd/computer-use-linux/ci.yml?branch=master&style=flat-square&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-b18cff?style=flat-square" alt="Platform: Linux, Windows, macOS">
   <img src="https://img.shields.io/badge/python-3.9%2B-6cb6ff?style=flat-square" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/interfaces-CLI%20%7C%20MCP%20%7C%20HTTP-8f8a7f?style=flat-square" alt="Interfaces: CLI, MCP, HTTP">
+  <img src="https://img.shields.io/badge/license-MIT-8f8a7f?style=flat-square" alt="License: MIT">
 </p>
 
 <p align="center"><strong>English</strong> · <a href="./README.tr.md">Türkçe</a> · <a href="https://computeruselinux.vercel.app/">Website</a> · <a href="https://computeruselinux.vercel.app/tr/">Türkçe site</a></p>
 
 Gives an AI agent permission to **see and use** the desktop and the terminals open on it. Built on Linux first (KDE, GNOME, X11, Sway, Hyprland); the same commands run on Windows and macOS too. Any agent that can run a shell command works out of the box: Claude Code, Codex, Aider, opencode, your own script, or a local model without tool calling.
+
+- **0.1 s PipeWire screenshots + 3 ms identity-proof refs** — reads AT-SPI / UIA / AX trees first; refuses stale or ambiguous targets (`STALE_REF`, `AMBIGUOUS_TARGET`) instead of blind coordinate clicks.
+- **Batching + `--after` diffs (`do`)** — chain click → fill → wait in one call and get only `+` / `-` / `~` UI changes back, cutting model turns and tokens.
+- **Live terminal control** — read and send input to already-open `Konsole`, `tmux`, `Terminal.app`, `iTerm2`, and Windows console sessions alongside GUI apps.
+- **Parallel agents with visible cursors (`--agent NAME`)** — each agent gets its own daemon, colored click-through cursor, and serialized input lease without hijacking your mouse.
+
+<p align="center">
+  <img src="./docs/assets/demo.svg" alt="Animated demo showing observe, batched do --after diffs, and parallel agents with distinct visible cursors" width="100%">
+</p>
 
 ```console
 $ computer-use-linux observe
@@ -211,6 +223,6 @@ Tests that inject input run inside an **isolated** desktop launched by `tests/sa
 - Konsole D-Bus exposes only the visible screen; scrollback history requires `tmux`.
 - Electron/Chromium apps only expose their accessibility tree when launched with `--force-renderer-accessibility`; `computer-use-linux launch <program>` adds the flag automatically. It cannot be enabled on an already-running app without restarting it. Firefox-based browsers publish their tree by default. Games and canvas apps use screenshots plus coordinate clicks.
 - v0.7's persistent KWin window watcher, single-command click + pointer restore in the Wayland input daemon, and daemon-side frame cropping have not yet been run on a physical KDE desktop (tested with a fake daemon); the watcher validates itself against a one-shot read and falls back to the legacy path if they diverge (`CUL_KWIN_WATCH=0` disables it). The background service defaults to off on macOS and Windows (`CUL_SERVICE=1` enables it).
-- The visible agent cursor on Linux requires X11/XWayland (invisible on pure Wayland without XWayland; clicking still works). The Windows backend was tested under Wine; the macOS backend is a preview and untested on Mac hardware.
+- The visible agent cursor on Linux requires X11/XWayland (invisible on pure Wayland without XWayland; clicking still works).
 
 MIT
