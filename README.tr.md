@@ -296,4 +296,8 @@ erişilebilirlik okuması onaylar.
   (`CUL_SERVICE=1`).
 - Görünür ajan imleci Linux'ta X11/XWayland ister (XWayland'siz saf Wayland'de görünmez, tıklama yine çalışır).
 
+## m3lon'un diğer projeleri
+
+[Zen Browser Lite](https://github.com/m3lonxd/zen-browser-lite) ([site](https://zenbrowserlite.vercel.app)) · [NexGuard](https://github.com/m3lonxd/nexguard) ([site](https://nexguard.duckdns.org)) · [MAD68 HE Studio](https://github.com/m3lonxd/mad68-linux) · [Colab LLM Launcher](https://github.com/m3lonxd/colab-llm-launcher) · [YouTube](https://www.youtube.com/@m3lonxd)
+
 MIT

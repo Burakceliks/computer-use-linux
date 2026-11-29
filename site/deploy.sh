@@ -10,7 +10,7 @@
 set -euo pipefail
 
 SITE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SCOPE="${VERCEL_SCOPE:-your-vercel-scope}"
+SCOPE="${VERCEL_SCOPE:?Set VERCEL_SCOPE before deploying}"
 
 command -v vercel >/dev/null || { echo "vercel CLI yok: npm i -g vercel" >&2; exit 1; }
 [[ -f "$SITE/.vercel/project.json" ]] || {

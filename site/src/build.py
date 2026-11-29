@@ -30,17 +30,16 @@ import json
 import os
 import re
 import sys
-from urllib.parse import quote
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(SRC)
 ROOT = os.path.dirname(SITE)
 
-# İletişim adresi: iki dil de bunu kullanır (string'lerde tekrar edilmez).
-CONTACT_EMAIL = "github.com/m3lonxd/computer-use-linux/issues"
+CONTACT_LABEL = "GitHub Issues"
 
 
 REPO_URL = "https://github.com/m3lonxd/computer-use-linux"
+CONTACT_URL = f"{REPO_URL}/issues"
 
 def read(rel: str) -> str:
     with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
@@ -498,7 +497,7 @@ S = {
 
         "cta_h": "Give your agent the desktop.",
         "cta_p": "Unpack, install, approve once. For questions about the project, a partnership or an investment, write to us.",
-        "talk": "Talk to us", "foot_former": "Tux by Larry Ewing, drawn with The GIMP.", "mail_subject": "Computer Use Linux", "foot_contact": "Contact",
+        "talk": "Talk to us", "foot_former": "Tux by Larry Ewing, drawn with The GIMP.", "foot_contact": "Contact",
 
         "other_lang": "tr", "other_lang_label": "TR", "other_lang_name": "Türkçe", "other_lang_href": "/tr/",
         "home": "/", "path": "/", "media": "media/", "lang": "en", "og_locale": "en_US",
@@ -787,7 +786,7 @@ S = {
 
         "cta_h": "Ajanına masaüstünü ver.",
         "cta_p": "Aç, kur, bir kez onayla. Proje, iş birliği ya da yatırım hakkında sorularınız için bize yazın.",
-        "talk": "Bizimle konuşun", "foot_former": "Tux: Larry Ewing, The GIMP ile çizildi.", "mail_subject": "Computer Use Linux hakkında", "foot_contact": "İletişim",
+        "talk": "Bizimle konuşun", "foot_former": "Tux: Larry Ewing, The GIMP ile çizildi.", "foot_contact": "İletişim",
 
         "other_lang": "en", "other_lang_label": "EN", "other_lang_name": "English", "other_lang_href": "/",
         "home": "/tr/", "path": "/tr/", "media": "../media/", "lang": "tr", "og_locale": "tr_TR",
@@ -799,7 +798,7 @@ RAW = {"reach_note", "r_shot_n", "watch_p1", "p_text", "f1_d", "f3_d", "s2_d", "
        "pa3_b", "arch_p", "sh8", "sh9", "lad4_d", "pixels_p", "l5", "w2_d", "reqs_win", "m2_d", "m3_d", "reqs_mac",
        "spd1_d", "spd3_d", "spd_cap", "sh15", "p_mcp", "spd5_d", "spd6_d", "r_par_n"}
 # Derlemede üretilen, HTML içeren değerler
-GENERATED_RAW = {"replay_json", "h1_html", "marquee_html", "arch_svg_h", "arch_svg_v", "plat_matrix"}
+GENERATED_RAW = {"replay_json", "h1_html", "marquee_html", "arch_svg_h", "arch_svg_v", "plat_matrix", "jsonld"}
 
 esc = html.escape
 
@@ -967,8 +966,8 @@ def render(lang: str, st: dict[str, int]) -> str:
     vals = dict(t)
     vals.update({k: str(v) for k, v in nums.items()})
     vals.update(lang=lang, version=ver, zip_size=size("computer-use-linux.zip"), tgz_size=size("computer-use-linux.tar.gz"),
-                email=CONTACT_EMAIL,
-                mailto=f"mailto:{CONTACT_EMAIL}?subject={quote(t['mail_subject'])}",
+                contact_url=CONTACT_URL,
+                contact_label=CONTACT_LABEL,
                 replay_static=REPLAY_CAPTIONS[lang][0])
     vals["replay_json"] = json.dumps({"captions": REPLAY_CAPTIONS[lang], "termMsg": TERM_MSG[lang]},
                                      ensure_ascii=False).replace("</", "<\\/")
@@ -978,6 +977,52 @@ def render(lang: str, st: dict[str, int]) -> str:
     vals["plat_matrix"] = plat_matrix(lang, t)
     vals["wine_result"] = WINE_RESULT
     vals["repo_url"] = REPO_URL
+    person_id = "https://github.com/m3lonxd#person"
+    same_as = [
+        "https://github.com/m3lonxd",
+        "https://www.youtube.com/@m3lonxd",
+        "https://x.com/m3lonxdx",
+        "https://kick.com/m3lonxd",
+        "https://computeruselinux.vercel.app",
+        "https://zenbrowserlite.vercel.app",
+        "https://nexguard.duckdns.org",
+    ]
+    graph = [
+        {
+            "@type": "Person",
+            "@id": person_id,
+            "name": "m3lon",
+            "alternateName": ["m3lonxd"],
+            "url": "https://github.com/m3lonxd",
+            "sameAs": same_as,
+        },
+        {
+            "@type": "WebSite",
+            "@id": "https://computeruselinux.vercel.app/#website",
+            "name": "Computer Use Linux",
+            "url": "https://computeruselinux.vercel.app/",
+            "inLanguage": ["en", "tr"],
+            "publisher": {"@id": person_id},
+        },
+        {
+            "@type": "SoftwareApplication",
+            "@id": f"https://computeruselinux.vercel.app{vals['path']}#software",
+            "name": "Computer Use Linux",
+            "description": t["description"],
+            "softwareVersion": ver,
+            "operatingSystem": "Linux, Windows, macOS",
+            "applicationCategory": "DeveloperApplication",
+            "license": "https://opensource.org/licenses/MIT",
+            "codeRepository": REPO_URL,
+            "url": f"https://computeruselinux.vercel.app{vals['path']}",
+            "image": "https://computeruselinux.vercel.app/media/hero.jpg",
+            "inLanguage": lang,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+            "author": {"@id": person_id},
+        },
+    ]
+    ld_json = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\/")
+    vals["jsonld"] = f'<script type="application/ld+json">{ld_json}</script>'
     # Önbellek kırıcı: varlığın içeriği değişince adres değişir, tarayıcı eskiyi tutmaz.
     for key, name in (("css_hash", "site.css"), ("js_hash", "site.js")):
         with open(os.path.join(SITE, "assets", name), "rb") as fh:
@@ -1003,7 +1048,7 @@ def render(lang: str, st: dict[str, int]) -> str:
     out = re.sub(r"((?:\.\./)?media/)([A-Za-z0-9_./-]+\.(?:webp|jpg|jpeg|png|mp4|webm|svg|gif))(?![?\w])",
                  media_v, out)
     # h1a/h1b, h1_html üzerinden; mail_subject, mailto üzerinden kullanılır
-    unused = set(S[lang]) - used - {"h1a", "h1b", "mail_subject", "arch_agent", "arch_agent_s",
+    unused = set(S[lang]) - used - {"h1a", "h1b", "arch_agent", "arch_agent_s",
                                      "arch_text", "arch_core", "arch_desk", "arch_alt",
                                      "a_win", "a_ctl", "a_in", "a_term", "a_sh", "a_shot",
                                      "pm_rows", "pm_caption", "pm_cap",
@@ -1029,6 +1074,56 @@ def main() -> int:
         with open(path, "w", encoding="utf-8") as f:
             f.write(render(lang, st))
         print(f"yazıldı: {os.path.relpath(path, ROOT)}")
+    with open(os.path.join(SITE, "robots.txt"), "w", encoding="utf-8") as f:
+        f.write("User-agent: *\nAllow: /\n\nSitemap: https://computeruselinux.vercel.app/sitemap.xml\n")
+    with open(os.path.join(SITE, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write('''<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://computeruselinux.vercel.app/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://computeruselinux.vercel.app/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://computeruselinux.vercel.app/tr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://computeruselinux.vercel.app/"/>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://computeruselinux.vercel.app/tr/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://computeruselinux.vercel.app/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://computeruselinux.vercel.app/tr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://computeruselinux.vercel.app/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+</urlset>
+''')
+    with open(os.path.join(SITE, "llms.txt"), "w", encoding="utf-8") as f:
+        f.write(f"""# Computer Use Linux (v{version()})
+
+> Cross-platform desktop and live terminal control for AI agents (CLI, MCP, HTTP, Skill, and local Ollama text loop).
+
+- Website (EN): https://computeruselinux.vercel.app/
+- Website (TR): https://computeruselinux.vercel.app/tr/
+- Repository: {REPO_URL}
+- License: MIT
+- Author: m3lon (m3lonxd) — https://github.com/m3lonxd · https://www.youtube.com/@m3lonxd
+
+## Core Capabilities
+- {st['mcp_tools']} MCP tools (`cul_batch`, `cul://windows`, `cul://terminals`, `cul://tree/{{ref}}`) over stdio, {st['cli_cmds']} CLI commands, authenticated HTTP adapter, and shell skill prompt.
+- Identity-proof accessibility snapshot refs (`@sid:eN`) via AT-SPI (Linux), UI Automation (Windows), and AX (macOS preview), with 3 ms fast-path lookup and `STALE_REF` / `AMBIGUOUS_TARGET` safety checks.
+- ~0.1 s per-monitor PipeWire screenshots (`--region`, `--screen`) with `--from-shot` coordinate mapping when apps publish no UI tree.
+- Batched execution (`do ... --after`) returning `+` / `-` / `~` UI diffs to reduce model turns.
+- Read and write directly to open terminals (Konsole D-Bus, tmux, Windows consoles, Terminal.app, iTerm2).
+- Parallel `--agent NAME` mode with per-agent daemons, distinct visible cursors, and serialized input leasing.
+
+## Platforms & Compositors
+- Linux: KDE Plasma 6 (Wayland RemoteDesktop/ScreenCast portal + KWin), GNOME Shell 48, Sway, Hyprland, X11 (XTEST, EWMH)
+- Windows: Win32, SendInput, GDI, UI Automation (tested under Wine 10)
+- macOS: Quartz CGEvent, CGWindowList, Accessibility AX (preview)
+""")
     print("sayılar: " + ", ".join(f"{k}={v}" for k, v in st.items()) + f", version={version()}")
     return 0
 

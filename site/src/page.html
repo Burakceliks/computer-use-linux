@@ -5,17 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="m3lon">
 <link rel="canonical" href="https://computeruselinux.vercel.app{{path}}">
 <link rel="alternate" hreflang="en" href="https://computeruselinux.vercel.app/">
 <link rel="alternate" hreflang="tr" href="https://computeruselinux.vercel.app/tr/">
+<link rel="alternate" hreflang="x-default" href="https://computeruselinux.vercel.app/">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{description}}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Computer Use Linux">
 <meta property="og:url" content="https://computeruselinux.vercel.app{{path}}">
 <meta property="og:image" content="https://computeruselinux.vercel.app/media/hero.jpg">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="{{title}}">
 <meta property="og:locale" content="{{og_locale}}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@m3lonxdx">
+<meta name="twitter:creator" content="@m3lonxdx">
 <meta name="twitter:title" content="{{title}}">
 <meta name="twitter:description" content="{{description}}">
 <meta name="twitter:image" content="https://computeruselinux.vercel.app/media/hero.jpg">
@@ -28,6 +36,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v={{css_hash}}">
 <script src="/assets/boot.js"></script>
+{{jsonld}}
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -913,8 +922,8 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
             <span>{{cta_download}}</span>
             <span class="btn-meta">v{{version}} · zip · {{zip_size}}</span>
           </a>
-          <a class="btn btn-ghost" href="{{mailto}}" data-magnet>
-            <svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg>
+          <a class="btn btn-ghost" href="{{contact_url}}" rel="noopener" data-magnet>
+            <svg class="ico" aria-hidden="true"><use href="#i-launch"/></svg>
             <span>{{talk}}</span>
           </a>
         </div>
@@ -941,7 +950,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
     <a href="/download/computer-use-linux.zip" download>{{cta_download}}</a>
     <a href="{{repo_url}}" rel="noopener">GitHub</a>
     <span class="foot-former">{{foot_former}}</span>
-    <span class="foot-contact">{{foot_contact}}: <a href="{{mailto}}">{{email}}</a></span>
+    <span class="foot-contact">{{foot_contact}}: <a href="{{contact_url}}" rel="noopener">{{contact_label}}</a></span>
     <a href="{{other_lang_href}}" hreflang="{{other_lang}}" data-lang="{{other_lang}}" class="lang-foot" lang="{{other_lang}}">{{other_lang_name}}</a>
   </div>
 </footer>

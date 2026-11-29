@@ -1,0 +1,22 @@
+# Computer Use Linux (v0.7.0)
+
+> Cross-platform desktop and live terminal control for AI agents (CLI, MCP, HTTP, Skill, and local Ollama text loop).
+
+- Website (EN): https://computeruselinux.vercel.app/
+- Website (TR): https://computeruselinux.vercel.app/tr/
+- Repository: https://github.com/m3lonxd/computer-use-linux
+- License: MIT
+- Author: m3lon (m3lonxd) — https://github.com/m3lonxd · https://www.youtube.com/@m3lonxd
+
+## Core Capabilities
+- 32 MCP tools (`cul_batch`, `cul://windows`, `cul://terminals`, `cul://tree/{ref}`) over stdio, 35 CLI commands, authenticated HTTP adapter, and shell skill prompt.
+- Identity-proof accessibility snapshot refs (`@sid:eN`) via AT-SPI (Linux), UI Automation (Windows), and AX (macOS preview), with 3 ms fast-path lookup and `STALE_REF` / `AMBIGUOUS_TARGET` safety checks.
+- ~0.1 s per-monitor PipeWire screenshots (`--region`, `--screen`) with `--from-shot` coordinate mapping when apps publish no UI tree.
+- Batched execution (`do ... --after`) returning `+` / `-` / `~` UI diffs to reduce model turns.
+- Read and write directly to open terminals (Konsole D-Bus, tmux, Windows consoles, Terminal.app, iTerm2).
+- Parallel `--agent NAME` mode with per-agent daemons, distinct visible cursors, and serialized input leasing.
+
+## Platforms & Compositors
+- Linux: KDE Plasma 6 (Wayland RemoteDesktop/ScreenCast portal + KWin), GNOME Shell 48, Sway, Hyprland, X11 (XTEST, EWMH)
+- Windows: Win32, SendInput, GDI, UI Automation (tested under Wine 10)
+- macOS: Quartz CGEvent, CGWindowList, Accessibility AX (preview)

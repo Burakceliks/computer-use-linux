@@ -227,4 +227,8 @@ Tests that inject input run inside an **isolated** desktop launched by `tests/sa
 - v0.7's persistent KWin window watcher, single-command click + pointer restore in the Wayland input daemon, and daemon-side frame cropping have not yet been run on a physical KDE desktop (tested with a fake daemon); the watcher validates itself against a one-shot read and falls back to the legacy path if they diverge (`CUL_KWIN_WATCH=0` disables it). The background service defaults to off on macOS and Windows (`CUL_SERVICE=1` enables it).
 - The visible agent cursor on Linux requires X11/XWayland (invisible on pure Wayland without XWayland; clicking still works).
 
+## More by m3lon
+
+[Zen Browser Lite](https://github.com/m3lonxd/zen-browser-lite) ([site](https://zenbrowserlite.vercel.app)) · [NexGuard](https://github.com/m3lonxd/nexguard) ([site](https://nexguard.duckdns.org)) · [MAD68 HE Studio](https://github.com/m3lonxd/mad68-linux) · [Colab LLM Launcher](https://github.com/m3lonxd/colab-llm-launcher) · [YouTube](https://www.youtube.com/@m3lonxd)
+
 Maintained by [m3lon (m3lonxd)](https://github.com/m3lonxd) · MIT

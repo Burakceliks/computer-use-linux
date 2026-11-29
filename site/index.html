@@ -5,17 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Computer Use Linux — let your AI agent use the desktop</title>
 <meta name="description" content="Shell commands that let an AI agent see and use the desktop on Linux, Windows and macOS: every window, a real mouse and keyboard, controls by name, and the terminals already open on screen.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="m3lon">
 <link rel="canonical" href="https://computeruselinux.vercel.app/">
 <link rel="alternate" hreflang="en" href="https://computeruselinux.vercel.app/">
 <link rel="alternate" hreflang="tr" href="https://computeruselinux.vercel.app/tr/">
+<link rel="alternate" hreflang="x-default" href="https://computeruselinux.vercel.app/">
 <meta property="og:title" content="Computer Use Linux — let your AI agent use the desktop">
 <meta property="og:description" content="Shell commands that let an AI agent see and use the desktop on Linux, Windows and macOS: every window, a real mouse and keyboard, controls by name, and the terminals already open on screen.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Computer Use Linux">
 <meta property="og:url" content="https://computeruselinux.vercel.app/">
 <meta property="og:image" content="https://computeruselinux.vercel.app/media/hero.jpg?v=3b4a35c852">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="Computer Use Linux — let your AI agent use the desktop">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@m3lonxdx">
+<meta name="twitter:creator" content="@m3lonxdx">
 <meta name="twitter:title" content="Computer Use Linux — let your AI agent use the desktop">
 <meta name="twitter:description" content="Shell commands that let an AI agent see and use the desktop on Linux, Windows and macOS: every window, a real mouse and keyboard, controls by name, and the terminals already open on screen.">
 <meta name="twitter:image" content="https://computeruselinux.vercel.app/media/hero.jpg?v=3b4a35c852">
@@ -28,6 +36,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=c823d51fec">
 <script src="/assets/boot.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://github.com/m3lonxd#person", "name": "m3lon", "alternateName": ["m3lonxd"], "url": "https://github.com/m3lonxd", "sameAs": ["https://github.com/m3lonxd", "https://www.youtube.com/@m3lonxd", "https://x.com/m3lonxdx", "https://kick.com/m3lonxd", "https://computeruselinux.vercel.app", "https://zenbrowserlite.vercel.app", "https://nexguard.duckdns.org"]}, {"@type": "WebSite", "@id": "https://computeruselinux.vercel.app/#website", "name": "Computer Use Linux", "url": "https://computeruselinux.vercel.app/", "inLanguage": ["en", "tr"], "publisher": {"@id": "https://github.com/m3lonxd#person"}}, {"@type": "SoftwareApplication", "@id": "https://computeruselinux.vercel.app/#software", "name": "Computer Use Linux", "description": "Shell commands that let an AI agent see and use the desktop on Linux, Windows and macOS: every window, a real mouse and keyboard, controls by name, and the terminals already open on screen.", "softwareVersion": "0.7.0", "operatingSystem": "Linux, Windows, macOS", "applicationCategory": "DeveloperApplication", "license": "https://opensource.org/licenses/MIT", "codeRepository": "https://github.com/m3lonxd/computer-use-linux", "url": "https://computeruselinux.vercel.app/", "image": "https://computeruselinux.vercel.app/media/hero.jpg?v=3b4a35c852", "inLanguage": "en", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@id": "https://github.com/m3lonxd#person"}}]}</script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -669,13 +678,13 @@ bash-5.2$</code></pre>
       <p>Counted from the v0.7.0 source every time this page is built. No estimates, no projections.</p>
     </div>
     <dl class="stats" data-stagger>
-      <div class="stat" data-reveal><dt>MCP tools</dt><dd data-count="28">28</dd></div>
+      <div class="stat" data-reveal><dt>MCP tools</dt><dd data-count="32">32</dd></div>
       <div class="stat" data-reveal><dt>CLI commands</dt><dd data-count="35">35</dd></div>
       <div class="stat" data-reveal><dt>ways to plug in: shell, MCP, HTTP, text loop</dt><dd data-count="4">4</dd></div>
       <div class="stat" data-reveal><dt>desktop surfaces it reaches</dt><dd data-count="10">10</dd></div>
       <div class="stat" data-reveal><dt>harness setups documented</dt><dd data-count="11">11</dd></div>
-      <div class="stat" data-reveal><dt>test suites, 4 of them in a throwaway desktop</dt><dd data-count="23">23</dd></div>
-      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="15171">15,171</dd></div>
+      <div class="stat" data-reveal><dt>test suites, 4 of them in a throwaway desktop</dt><dd data-count="24">24</dd></div>
+      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="15559">15,559</dd></div>
       <div class="stat stat-zero" data-reveal><dt>root or admin rights needed</dt><dd data-count="0">0</dd></div>
     </dl>
   </div>
@@ -724,7 +733,7 @@ bash-5.2$</code></pre>
           <li data-reveal>KDE Plasma: every window through KWin scripting, mouse and keyboard through the RemoteDesktop portal, approved once</li>
           <li data-reveal>X11 (XTEST, EWMH), Sway and Hyprland (their own IPC) behind the same commands; on Sway the mouse needs no extra package</li>
           <li data-reveal>Reading and typing into open Konsole tabs and tmux panes</li>
-          <li data-reveal>28 MCP tools, 35 CLI commands, an HTTP API and a text loop for models without tool calling</li>
+          <li data-reveal>32 MCP tools, 35 CLI commands, an HTTP API and a text loop for models without tool calling</li>
           <li data-reveal>Windows: Win32 windows, Unicode input through SendInput, GDI screenshots, UI Automation, reading and typing into open consoles</li>
           <li data-reveal>macOS preview: Quartz input, CGWindowList windows, the accessibility tree, Terminal.app, iTerm2 and tmux</li>
           <li data-reveal>Electron and Chromium apps by name: <code>computer-use-linux launch vesktop</code> starts them with their tree switched on</li>
@@ -913,8 +922,8 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
             <span>Download</span>
             <span class="btn-meta">v0.7.0 · zip · 344 KB</span>
           </a>
-          <a class="btn btn-ghost" href="https://github.com/m3lonxd/computer-use-linux/issues?subject=Computer%20Use%20Linux" data-magnet>
-            <svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg>
+          <a class="btn btn-ghost" href="https://github.com/m3lonxd/computer-use-linux/issues" rel="noopener" data-magnet>
+            <svg class="ico" aria-hidden="true"><use href="#i-launch"/></svg>
             <span>Talk to us</span>
           </a>
         </div>
@@ -941,7 +950,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
     <a href="/download/computer-use-linux.zip" download>Download</a>
     <a href="https://github.com/m3lonxd/computer-use-linux" rel="noopener">GitHub</a>
     <span class="foot-former">Tux by Larry Ewing, drawn with The GIMP.</span>
-    <span class="foot-contact">Contact: <a href="https://github.com/m3lonxd/computer-use-linux/issues?subject=Computer%20Use%20Linux">github.com/m3lonxd/computer-use-linux/issues</a></span>
+    <span class="foot-contact">Contact: <a href="https://github.com/m3lonxd/computer-use-linux/issues" rel="noopener">GitHub Issues</a></span>
     <a href="/tr/" hreflang="tr" data-lang="tr" class="lang-foot" lang="tr">Türkçe</a>
   </div>
 </footer>
