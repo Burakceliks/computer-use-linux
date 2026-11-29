@@ -1,94 +1,96 @@
-# Computer Use Linux — Harness Kurulum Matrisi
+# Computer Use Linux — Harness Setup Matrix
 
-Her harness bir yetenek seviyesine göre en uygun adaptörü kullanır.
-Hiçbiri diğerine bağımlı değildir — biri çalışmıyorsa diğeri devrede.
+<p><strong>English</strong> · <a href="./HARNESSES.tr.md">Türkçe</a></p>
 
-| Harness / İstemci | Adaptör | Kurulum | Not |
+Each harness uses the adapter that best fits its capabilities.
+None depends on the others — if one path is unavailable, another steps in.
+
+| Harness / Client | Adapter | Setup | Notes |
 |---|---|---|---|
-| **Claude Desktop** | MCP | `claude_desktop_config.json`'a `mcpServers.computer-use-linux` ekle | 32 araç + kaynaklar |
-| **Claude Code** | Skill + CLI | bu repoyu `~/.claude/skills/`e bağla, `computer-use-linux` PATH'te | `/computer-use-linux` skill'i |
+| **Claude Desktop** | MCP | Add `mcpServers.computer-use-linux` to `claude_desktop_config.json` | 32 tools + resources |
+| **Claude Code** | Skill + CLI | Link this repo to `~/.claude/skills/`, ensure `computer-use-linux` is in `PATH` | `/computer-use-linux` skill |
 | **Cursor** | MCP | `.cursor/mcp.json` | stdio |
-| **Continue / Roo** | MCP | MCP yapılandırması | stdio |
-| **Aider** | CLI | `computer-use-linux` PATH'te; ajan komutu çalıştırır | metin |
-| **Codex CLI / Gemini CLI** | CLI | shell erişimi yeterli | metin |
-| **Özel / proxy'lenmiş CLI** | CLI | `computer-use-linux ...` komutlarını kabukta çalıştır | evrensel |
-| **HTTP-tabanlı uzak ajan** | HTTP | `CUL_TOKEN=X computer-use-linux-http --port 8788` veya `deploy/install-service.sh` | stdlib |
-| **Tool-calling'siz model** | Metin protokolü | `computer-use-linux-agent --model-cmd "..." --goal "..."` | ajan döngüsü |
-| **Görsel model** | CLI + screenshot | `computer-use-linux screenshot /tmp/s.png` | piksel |
-| **Başsız sunucu (GUI yok)** | CLI/HTTP (TUI) | sadece `run`/`screen`/`keys` | otomatik |
+| **Continue / Roo** | MCP | MCP configuration | stdio |
+| **Aider** | CLI | `computer-use-linux` in `PATH`; agent runs commands | text |
+| **Codex CLI / Gemini CLI** | CLI | Shell access is enough | text |
+| **Custom / proxied CLI** | CLI | Run `computer-use-linux ...` commands in shell | universal |
+| **HTTP-based remote agent** | HTTP | `CUL_TOKEN=X computer-use-linux-http --port 8788` or `deploy/install-service.sh` | stdlib |
+| **Model without tool calling** | Text protocol | `computer-use-linux-agent --model-cmd "..." --goal "..."` | agent loop |
+| **Vision model** | CLI + screenshot | `computer-use-linux screenshot /tmp/s.png` | pixels |
+| **Headless server (no GUI)** | CLI/HTTP (TUI) | `run`/`screen`/`keys` only | automatic |
 
-## MCP yapılandırma örnekleri
+## MCP configuration examples
 
 **Claude Desktop** (`~/.config/Claude/claude_desktop_config.json`):
 ```json
 {
   "mcpServers": {
     "computer-use-linux": {
-      "command": "/home/KULLANICI/bin/computer-use-linux-mcp"
+      "command": "/home/USER/bin/computer-use-linux-mcp"
     }
   }
 }
 ```
 
-**Cursor** (`.cursor/mcp.json` proje kökünde):
+**Cursor** (`.cursor/mcp.json` at project root):
 ```json
-{ "mcpServers": { "computer-use-linux": { "command": "/home/KULLANICI/bin/computer-use-linux-mcp" } } }
+{ "mcpServers": { "computer-use-linux": { "command": "/home/USER/bin/computer-use-linux-mcp" } } }
 ```
-Yolu kendi sisteminden al: `command -v computer-use-linux-mcp` (MCP istemcileri `~`'yi açmaz).
+Find the exact path on your machine with `command -v computer-use-linux-mcp` (MCP clients do not expand `~`).
 
-## Skill kurulumu (Claude Code / Claude Desktop skills)
+## Skill setup (Claude Code / Claude Desktop skills)
 
 ```bash
 mkdir -p ~/.claude/skills/computer-use-linux
 cp computer-use-linux/adapters/skill/computer-use-linux.md ~/.claude/skills/computer-use-linux/SKILL.md
 ```
-Ardından `computer-use-linux` komutu PATH'te olsun (`install.sh` bunu kurar).
-Skill, `computer-use-linux` komutlarını ne zaman ve nasıl kullanacağını ajana anlatır.
+Then make sure `computer-use-linux` is in `PATH` (`install.sh` sets this up).
+The skill teaches the agent when and how to invoke `computer-use-linux` commands.
 
-## Metin protokolü (herhangi bir model)
+## Text protocol (any model)
 
-Model arayüzü evrenseldir: **stdin → prompt, stdout → metin**. Yani:
+The model interface is universal: **stdin → prompt, stdout → text**. That means:
 
 ```bash
-# Yerel ollama
-computer-use-linux-agent --model-cmd "ollama run qwen2.5" --goal "Firefox'u aç, duckduckgo'ya git"
+# Local ollama
+computer-use-linux-agent --model-cmd "ollama run qwen2.5" --goal "Open Firefox and go to duckduckgo"
 
 # simonw/llm
 computer-use-linux-agent --model-cmd "llm -m gpt-4o-mini" --goal "..."
 
-# Proxy'lenmiş özel CLI
+# Custom proxied CLI
 computer-use-linux-agent --model-cmd "my-internal-llm chat --quiet" --goal "..."
 
-# Sahte/test modeli
+# Mock/test model
 computer-use-linux-agent --model-cmd "python3 my_mock.py" --goal "test"
 ```
 
-Model, yanıtında `computer-use-linux ...` satırları yazar (ister `TOOL:` önekiyle ister
-düz); wrapper ilkini çalıştırır, sonucu modele geri besler, `DONE:` görünce
-durur. Böylece **tool-calling desteği olmayan modeller bile ajan olur.**
+The model outputs `computer-use-linux ...` lines in its reply (either prefixed with `TOOL:` or
+plain); the wrapper runs the first command, feeds the result back to the model, and stops on
+`DONE:`. Even **models without native tool calling become desktop agents.**
 
-## Ortam değişkenleri
+## Environment variables
 
-| Değişken | Etki |
+| Variable | Effect |
 |---|---|
-| `CUL_BIN` | `install.sh` wrapper dizini (varsayılan `~/bin`) |
-| `CUL_TOKEN` / `CUL_TOKEN_FILE` | HTTP adaptörü için Bearer token (veya onu içeren dosya) |
-| `PYTHONPATH` | wrapper'lar otomatik ayarlar; elle kullanımda `core/` ekle |
-| `CUL_SERVICE` | `0`: CLI arka plan servisini kullanma; `1`: macOS/Windows'ta da aç (Linux'ta varsayılan açık) |
-| `CUL_SERVICE_IDLE` | servis bu kadar sn boşta kalınca kapanır (varsayılan 300; `--agent` ile adlı ajanlarda 120) |
-| `CUL_STRICT` | `1`: ref hızlı yolunu kapat, her eylemde tüm ağacı oku (ikiz öğe denetimi) |
-| `CUL_TRACE` | `1`: her adımın süresi stderr'e |
-| `CUL_CURSOR_MS` | ajan imlecinin süzülme süresi (varsayılan 80; tık beklemez) |
-| `CUL_SETTLE` | `--after` öncesi arayüzün durulma beklemesi, sn (varsayılan 0.15) |
-| `CUL_TREE_NODES` / `CUL_TREE_MS` | ağaç okuma bütçesi (varsayılan 5000 düğüm / 10000 ms) |
-| `CUL_KWIN_WATCH` | `0`: uzun ömürlü süreçte KWin kalıcı izleyicisini kapat |
+| `CUL_BIN` | Wrapper directory for `install.sh` (default `~/bin`) |
+| `CUL_TOKEN` / `CUL_TOKEN_FILE` | Bearer token (or file containing it) for the HTTP adapter |
+| `PYTHONPATH` | Set automatically by wrappers; add `core/` when invoking manually |
+| `CUL_SERVICE` | `0`: disable CLI background service; `1`: enable on macOS/Windows too (default on for Linux) |
+| `CUL_SERVICE_IDLE` | Idle timeout in seconds before daemon exits (default 300; 120 for named `--agent` instances) |
+| `CUL_STRICT` | `1`: disable ref fast path, read the full tree on every action (duplicate element check) |
+| `CUL_TRACE` | `1`: print per-step timings to stderr |
+| `CUL_CURSOR_MS` | Agent cursor glide duration in ms (default 80; does not block clicks) |
+| `CUL_SETTLE` | UI settle delay before `--after` in seconds (default 0.15) |
+| `CUL_TREE_NODES` / `CUL_TREE_MS` | Tree read budget (default 5000 nodes / 10000 ms) |
+| `CUL_KWIN_WATCH` | `0`: disable KWin persistent watcher in long-lived processes |
 
-## Sorun giderme
+## Troubleshooting
 
-| Belirti | Çözüm |
+| Symptom | Fix |
 |---|---|
-| `computer-use-linux caps` → GUI kapalı | `sudo apt install python3-gi gir1.2-atspi-2.0` |
-| `type`/`key`/`click X Y` çalışmıyor | `computer-use-linux setup` → KDE izninde Share; `computer-use-linux caps` portal durumunu gösterir |
-| Electron iç butonları görünmüyor | uygulamayı kapatıp `computer-use-linux launch <program>` ile başlat |
-| MCP'de araç yok | `pip install mcp`; wrapper `computer-use-linux-mcp` kullan |
+| `computer-use-linux caps` → GUI off | `sudo apt install python3-gi gir1.2-atspi-2.0` |
+| `type`/`key`/`click X Y` do nothing | `computer-use-linux setup` → Share in KDE dialog; `computer-use-linux caps` shows portal status |
+| Buttons inside Electron apps are missing | Close the app and start it with `computer-use-linux launch <program>` |
+| No tools in MCP | `pip install mcp`; use the `computer-use-linux-mcp` wrapper |
 | `computer-use-linux: command not found` | `export PATH="$HOME/bin:$PATH"` |

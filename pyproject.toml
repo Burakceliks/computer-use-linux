@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "computer-use-linux"
 version = "0.7.0"
-description = "AI ajanlarına masaüstü görme + kontrol: pencereler, gerçek fare/klavye, erişilebilirlik ağacı, terminaller"
+description = "Desktop vision and control for AI agents: windows, real mouse/keyboard, accessibility tree, and open terminals"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"

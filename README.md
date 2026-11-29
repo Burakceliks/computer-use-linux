@@ -1,165 +1,125 @@
 <p align="center">
-  <img src="./docs/assets/banner.svg" alt="Computer Use Linux: AI ajanlarına gerçek masaüstünde göz ve el" width="100%">
+  <img src="./docs/assets/banner.svg" alt="Computer Use Linux: eyes and hands for AI agents on a real desktop" width="100%">
 </p>
 
 <p align="center">
   <a href="https://computeruselinux.vercel.app"><img src="https://img.shields.io/badge/site-computeruselinux.vercel.app-f2922b?style=flat-square" alt="Site"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-b18cff?style=flat-square" alt="Platform: Linux, Windows, macOS">
   <img src="https://img.shields.io/badge/python-3.9%2B-6cb6ff?style=flat-square" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/arayüz-CLI%20%7C%20MCP%20%7C%20HTTP-8f8a7f?style=flat-square" alt="Arayüz: CLI, MCP, HTTP">
+  <img src="https://img.shields.io/badge/interfaces-CLI%20%7C%20MCP%20%7C%20HTTP-8f8a7f?style=flat-square" alt="Interfaces: CLI, MCP, HTTP">
 </p>
 
-<p align="center"><a href="https://computeruselinux.vercel.app/">English site</a> · <a href="https://computeruselinux.vercel.app/tr/">Türkçe site</a></p>
+<p align="center"><strong>English</strong> · <a href="./README.tr.md">Türkçe</a> · <a href="https://computeruselinux.vercel.app/">Website</a> · <a href="https://computeruselinux.vercel.app/tr/">Türkçe site</a></p>
 
-Bir AI ajanına masaüstünü ve üzerinde açık terminalleri **görme ve
-kullanma** yetkisi verir. Linux'ta doğdu (KDE, GNOME, X11, Sway, Hyprland);
-aynı komutlar Windows ve macOS'ta da çalışır. Ajan kabuk komutu
-çalıştırabiliyorsa yeter: Claude Code, Codex, Aider, opencode, kendi betiğin ya da tool-calling'i olmayan bir
-yerel model.
+Gives an AI agent permission to **see and use** the desktop and the terminals open on it. Built on Linux first (KDE, GNOME, X11, Sway, Hyprland); the same commands run on Windows and macOS too. Any agent that can run a shell command works out of the box: Claude Code, Codex, Aider, opencode, your own script, or a local model without tool calling.
 
 ```console
 $ computer-use-linux observe
-Pencereler (6) — * etkin:
+Windows (6) — * active:
   * org.kde.konsole        1920x1080+1080+0     api : claude — Konsole
     firefox                1920x1080+1080+0     Player — Mozilla Firefox
     ...
-Açık terminaller (4):
+Open terminals (4):
   konsole:7891:1       claude         ~/projects/api        api : claude
   konsole:29769:1      ssh            ~                     deploy@staging
 
-$ computer-use-linux term-read konsole:29769:1          # başka bir terminalin ekranı
-$ computer-use-linux term-send konsole:7891:1 "testleri çalıştır" --enter
-$ computer-use-linux screenshot --window win:{…}      # ya da --screen DP-4 | --region X Y W H
-$ computer-use-linux click 412 230 --from-shot          # görüntüde gördüğün yere tıkla
-$ computer-use-linux type "Merhaba dünya — ğüşıöç"
+$ computer-use-linux term-read konsole:29769:1          # read another terminal's screen
+$ computer-use-linux term-send konsole:7891:1 "run tests" --enter
+$ computer-use-linux screenshot --window win:{…}      # or --screen DP-4 | --region X Y W H
+$ computer-use-linux click 412 230 --from-shot          # click the pixel you saw in the image
+$ computer-use-linux type "Hello world — ğüşıöç"
 ```
 
-## Ne yapabilir
+## What it can do
 
 | | Linux | Windows | macOS |
 |---|---|---|---|
-| **Ekrandaki her pencere** — başlık, uygulama, konum; öne getir, küçült, kapat | KWin · hyprctl · swaymsg · EWMH | EnumWindows | CGWindowList + AX |
-| **Gerçek fare** — tık, sağ/çift tık, kaydırma, sürükleme; imleç yerine döner | XTEST · RemoteDesktop portalı · Sway IPC | SendInput | CGEvent |
-| **Gerçek klavye** — kısayollar, her dilde metin | XTEST · portal + pano · wtype | SendInput (Unicode) | CGEvent (Unicode) |
-| **Butona adıyla basma** — fare hiç oynamaz | AT-SPI | UI Automation | Accessibility (AX) |
-| **Electron/Chromium'u ağacı açık başlatma** — `computer-use-linux launch` | bayrak + ortam | bayrak | bayrak |
-| **Açık terminaller** — başka bir ajanın, ssh'ın, build'in ekranını oku; ona yaz | Konsole D-Bus, tmux | konsol tamponu (AttachConsole) | Terminal.app, iTerm2, tmux |
-| **Kendi terminali** — komut çalıştır, çıktıyı al | tmux / PTY | cmd.exe | tmux / PTY |
-| **Görünür ajan imleci** — ajan nerede çalışıyor gör; senin farene dokunmaz, tıklamayı engellemez | X11/XWayland pencere · imleç teman | katmanlı pencere · sistem oku | NSWindow · sistem oku |
-| **Ekran görüntüsü** — ~0,1 sn; etkin monitör, tek pencere ya da bölge (`--screen`, `--region`); görüntü koordinatıyla tıkla | PipeWire yayını (her monitör ayrı) · spectacle · grim · Xlib | GDI | screencapture |
-| **Paralel ajanlar** — `--agent AD`: her ajana ayrı servis, ayrı renkte imleç, ayrı ekran görüntüsü kaydı | Material Bibata imleçleri · ayrı daemon | katmanlı pencere | NSWindow |
+| **Every window on screen** — title, app, geometry; focus, minimize, close | KWin · hyprctl · swaymsg · EWMH | EnumWindows | CGWindowList + AX |
+| **Real mouse** — click, right/double-click, scroll, drag; pointer returns where it was | XTEST · RemoteDesktop portal · Sway IPC | SendInput | CGEvent |
+| **Real keyboard** — shortcuts, text in any language | XTEST · portal + clipboard · wtype | SendInput (Unicode) | CGEvent (Unicode) |
+| **Press a button by name** — the mouse does not move | AT-SPI | UI Automation | Accessibility (AX) |
+| **Launch Electron/Chromium with accessibility on** — `computer-use-linux launch` | flag + environment | flag | flag |
+| **Open terminals** — read and type into another agent, ssh session, or build | Konsole D-Bus, tmux | console buffer (AttachConsole) | Terminal.app, iTerm2, tmux |
+| **Its own terminal** — run a command and read output | tmux / PTY | cmd.exe | tmux / PTY |
+| **Visible agent cursor** — see where the agent acts; never touches your mouse or blocks clicks | X11/XWayland window · your cursor theme | layered window · system arrow | NSWindow · system arrow |
+| **Screenshots** — ~0.1 s; active monitor, single window, or region (`--screen`, `--region`); click by image coordinates | PipeWire stream (one per monitor) · spectacle · grim · Xlib | GDI | screencapture |
+| **Parallel agents** — `--agent NAME`: each agent gets its own daemon, cursor color, and screenshot state | Material Bibata cursors · own daemon | layered window | NSWindow |
 
-### Ref'ler yanlış düğmeye basmaz
+### Refs never click the wrong button
 
-`tree` her okumada bir **anlık görüntü** alır ve eyleme açık her öğeye o
-okumaya bağlı bir ref verir:
+`tree` takes a **snapshot** on every read and assigns each actionable element a ref tied to that read:
 
 ```console
 $ computer-use-linux tree --window win:{…} -i
-# anlık görüntü @s7k2m9qx — Hesap Makinesi
-[frame] Hesap Makinesi
+# snapshot @s7k2m9qx — Calculator
+[frame] Calculator
   [button] 7  <click>  ref=@s7k2m9qx:e4
-  [button] Temizle  <click>  ref=@s7k2m9qx:e11
+  [button] Clear  <click>  ref=@s7k2m9qx:e11
 $ computer-use-linux click @s7k2m9qx:e4
 ```
 
-Ref'in arkasında konum değil kimlik kanıtı durur: pencerenin süreci ve
-başlığı, öğenin rolü, kararlı adı, adlı ataları. Eylemden hemen önce canlı
-ağaç yeniden okunur ve öğe bu kanıtla aranır. Arada bir düğme eklenip liste
-kaysa da ref aynı öğeye gider. Kanıtlanamazsa hiçbir şeye basılmaz:
-`STALE_REF` (öğe gitti) ya da `AMBIGUOUS_TARGET` (artık birden çok öğe
-uyuyor) döner, ajan yeniden `tree` alır. Devre dışı düğme 5 sn'ye kadar
-beklenir (`CUL_WAIT`), olmazsa `TIMEOUT`. Yoğun uygulamada
-`tree --root @s…:e3 -i` yalnız bir bölgeyi açar.
+Behind a ref sits identity proof rather than screen coordinates: the window's process and title, the element's role, stable name, and named ancestors. Right before acting, the live tree is re-read and matched against that proof. Even if another button is inserted and the list shifts, the ref still finds the same element. If it cannot be verified, nothing is clicked: `STALE_REF` (element gone) or `AMBIGUOUS_TARGET` (multiple matches now) is returned so the agent re-reads `tree`. Disabled controls wait up to 5 s (`CUL_WAIT`) before returning `TIMEOUT`. In dense applications, `tree --root @s…:e3 -i` scopes the read to a subtree.
 
-### Hızlı: bir tık bir model turu değil
+### Fast: a click is not a model turn
 
-Her CLI çağrısı eskiden yeni bir Python süreci, yeni D-Bus/AT-SPI bağlantısı ve
-pencerenin tüm ağacını yeniden okumaydı; imleç animasyonu da tıkı bekletiyordu.
-v0.7'de:
+Every CLI call used to spawn a new Python process, open a fresh D-Bus/AT-SPI connection, and walk the window's entire tree, while the cursor animation blocked the click. In v0.7:
 
-- **Arka plan servisi** (Linux'ta varsayılan): ilk `computer-use-linux` çağrısı servisi
-  başlatır, sonrakiler bağlantıları sıcak tutan servise gider — çağrı başına
-  süreç maliyeti yarıya iner. Kod değişince servis kendiliğinden yenilenir,
-  10 dk boşta kalınca kapanır. `computer-use-linux service status|stop`, kapatmak için
-  `CUL_SERVICE=0`.
-- **Ref hızlı yolu:** tıklamadan önce yalnızca ref'in yolundaki düğüm ve ataları
-  okunur; kimlik kanıtı tutarsa ağacın geri kalanı okunmaz (GTK test
-  uygulamasında 18 ms → 3 ms). Tutmazsa tam okuma. Her eylemde tam okuma için
-  `CUL_STRICT=1`.
-- **İmleç tıkı bekletmez:** ajan imleci ~80 ms süzülür (`CUL_CURSOR_MS`),
-  gerçek tık hemen atılır; daemon yoksa arka planda başlar.
-- **Daha az model turu:**
+- **Background service** (default on Linux): the first `computer-use-linux` call starts a daemon, and subsequent calls talk to the warm service — cutting per-call process overhead in half. The service reloads automatically when code changes and shuts down after 10 min idle. Control it with `computer-use-linux service status|stop`, or disable with `CUL_SERVICE=0`.
+- **Ref fast path:** before clicking, only the target node and its ancestors along the stored path are inspected; if identity proof holds, the rest of the tree is skipped (18 ms → 3 ms in the GTK test app). Falls back to a full scan if needed. Set `CUL_STRICT=1` to force a full scan on every action.
+- **Cursor does not block clicks:** the agent cursor glides for ~80 ms (`CUL_CURSOR_MS`) while the real click fires immediately; if the cursor daemon is not running, it starts in the background.
+- **Fewer model turns:**
 
 ```console
-$ computer-use-linux do 'click-text "Yeni"' 'fill @s…:e9 "rapor.txt" --enter' 'wait --element Kaydedildi' --after
-[1] ✓ click-text "Yeni"
-[2] ✓ fill @s…:e9 "rapor.txt" --enter
-[3] ✓ wait --element Kaydedildi
-# sonrası @s7q… — Belge
-+ [button] Kapat  ref=@s7q…:e4
+$ computer-use-linux do 'click-text "New"' 'fill @s…:e9 "report.txt" --enter' 'wait --element Saved' --after
+[1] ✓ click-text "New"
+[2] ✓ fill @s…:e9 "report.txt" --enter
+[3] ✓ wait --element Saved
+# after @s7q… — Document
++ [button] Close  ref=@s7q…:e4
 ```
 
-`--after` eylemden sonra neyin değiştiğini yazar (yeni öğeler ref'leriyle), ayrı
-doğrulama turu gerekmez. `wait` koşulu içeride yoklar. MCP'de `cul_batch`,
-HTTP'de `POST /batch` aynı işi yapar.
+`--after` prints what changed after the action (new elements with their refs), eliminating a separate verification turn. `wait` polls the condition internally. `cul_batch` in MCP and `POST /batch` in HTTP expose the same flow.
 
-`CUL_TRACE=1` her adımın süresini yazar; `computer-use-linux bench` p50/p95 ölçer.
+`CUL_TRACE=1` prints per-step timings; `computer-use-linux bench` measures p50/p95 latencies.
 
-- **Ekran görüntüsü 0,1 sn:** kare açık PipeWire yayınından alınır (çoklu
-  monitörde her ekranın yayını ayrı). Varsayılan, etkin pencerenin
-  monitörü: üç monitör tek resme küçülünce yazı okunmuyordu. Yakından bakmak
-  için `--region X Y W H`, başka ekran için `--screen DP-4 | all`.
+- **0.1 s screenshots:** frames are pulled from an open PipeWire stream (one stream per monitor on multi-display setups). Defaults to the active window's monitor so text isn't crushed across three displays. Use `--region X Y W H` for a close-up, or `--screen DP-4 | all` for another display.
 
-Birden çok ajan aynı makinede çalışıyorsa fare/klavye olayları bir **girdi
-kirasıyla** sıraya girer: bir ajanın sürüklemesinin ortasına ötekinin tuşu
-karışmaz. Kira yalnız gönderim süresince tutulur.
+When multiple agents share a machine, mouse and keyboard events serialize through an **input lease**: one agent's keystrokes never land in the middle of another's drag. The lease is held only while sending input.
 
-### Paralel ajanlar
+### Parallel agents
 
 ```console
 $ computer-use-linux --agent research screenshot
-$ computer-use-linux --agent writer type "metin" --window win:{a41f…}
+$ computer-use-linux --agent writer type "text" --window win:{a41f…}
 ```
 
-Her ad kendi arka plan servisini alır: bir ajanın `wait`/`do` beklemesi
-ötekini durdurmaz (ortak serviste 4,75 sn, ayrı ajanlarda 0,2 sn). Her ajanın
-imleci ayrı süreç ve ayrı renktir — kuruluysa Material Bibata varyantları
-(Sunset, Sky Blue, Pink Rose…), kullanıcının kendi teması hariç. `--from-shot`
-her ajanın kendi son görüntüsüne göre çevrilir. `type`/`key --window`
-pencereyi öne alma ile yazmayı tek kira içinde yapar; başka ajan araya girip
-tuşları başka pencereye götüremez.
+Each agent name gets its own background service: one agent blocking in `wait`/`do` does not stall another (4.75 s on a shared service vs 0.2 s across separate agents). Each agent renders its own cursor process in a distinct color — Material Bibata variants when installed (Sunset, Sky Blue, Pink Rose…), skipping the user's own theme. `--from-shot` resolves coordinates against that agent's own latest screenshot. `type`/`key --window` raises the window and types inside a single lease so another agent cannot steal focus mid-sequence.
 
-Bu iki fikir [agent-desktop](https://github.com/vercel-labs/agent-desktop)
-(Apache-2.0) projesinden uyarlandı; kod Computer Use Linux için Python'da yeniden
-yazıldı.
+These two ideas were adapted from [agent-desktop](https://github.com/vercel-labs/agent-desktop) (Apache-2.0) and rewritten in Python for Computer Use Linux.
 
-Root / yönetici gerekmez. Wayland'de fare ve klavye için masaüstü **bir kez**
-izin sorar; macOS'ta Erişilebilirlik ve Ekran Kaydı izni bir kez verilir.
-Windows ve X11 ayrıca izin istemez.
+No root or admin required. On Wayland, the desktop prompts **once** for mouse and keyboard access; on macOS, Accessibility and Screen Recording permissions are granted once. Windows and X11 require no extra prompts.
 
-## Kurulum
+## Install
 
 **Linux**
 
 ```bash
 git clone https://github.com/m3lonxd/computer-use-linux
 cd computer-use-linux
-./install.sh          # ~/bin altına komutları koyar, eksik paketleri listeler
-computer-use-linux setup       # erişilebilirliği açar; Wayland izin penceresinde
-                      # "Allow restoring…" işaretle → Share
-computer-use-linux caps        # neyin çalıştığını gösterir
+./install.sh          # installs commands under ~/bin, lists missing packages
+computer-use-linux setup       # enables accessibility; in the Wayland prompt,
+                      # check "Allow restoring…" → Share
+computer-use-linux caps        # shows what is active
 ```
 
-`pip` ile kurmak isterseniz sistem paketlerini (python3-dbus, python3-gi)
-görebilmesi için: `pipx install --system-site-packages .`
+If you prefer `pip`, install with system site packages so `python3-dbus` and `python3-gi` remain visible: `pipx install --system-site-packages .`
 
 **Windows** (Python 3.9+)
 
 ```powershell
 git clone https://github.com/m3lonxd/computer-use-linux
 cd computer-use-linux
-py -m pip install .[all]   # comtypes (UI Automation) otomatik gelir
+py -m pip install .[all]   # pulls in comtypes (UI Automation) automatically
 computer-use-linux caps
 ```
 
@@ -169,117 +129,88 @@ computer-use-linux caps
 git clone https://github.com/m3lonxd/computer-use-linux
 cd computer-use-linux
 python3 -m pip install '.[all]'
-computer-use-linux setup       # Erişilebilirlik + Ekran Kaydı izin istemlerini açar
+computer-use-linux setup       # triggers Accessibility + Screen Recording prompts
 computer-use-linux caps
 ```
 
-## Ajanına bağla
+Full system dependencies: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
 
-| Ajan | Bağlantı |
+## Connect your agent
+
+| Agent | Connection |
 |---|---|
-| Kabuk çalıştıran her harness | `computer-use-linux skill` çıktısını sistem talimatına ekle |
-| MCP istemcisi (Claude Code, Claude Desktop, Cursor) | `claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp` — 32 araç (`cul_batch` dahil; eski `computer_use_linux_click*` adları `cul_click*` için takma ad) + canlı kaynaklar (`cul://windows`, `cul://terminals`, `cul://tree/{ref}`), ekran görüntüsü görsel olarak döner |
-| HTTP konuşan uzak ajan | `CUL_TOKEN=… computer-use-linux-http --port 8788` ya da servis olarak: `deploy/install-service.sh` |
-| Tool-calling'i olmayan model | `computer-use-linux-agent --model-cmd "ollama run qwen2.5" --goal "…"` |
+| Any harness that runs shell commands | Add `computer-use-linux skill` output to your system instructions |
+| MCP client (Claude Code, Claude Desktop, Cursor) | `claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp` — 32 tools (including `cul_batch`; legacy `computer_use_linux_click*` aliases for `cul_click*`) + live resources (`cul://windows`, `cul://terminals`, `cul://tree/{ref}`); screenshots return as images |
+| Remote agent over HTTP | `CUL_TOKEN=… computer-use-linux-http --port 8788`, or as a service via `deploy/install-service.sh` |
+| Model without tool calling | `computer-use-linux-agent --model-cmd "ollama run qwen2.5" --goal "…"` |
 
-### Başka makineden bağlanma
+### Connecting from another machine
 
-`deploy/install-service.sh` HTTP adaptörünü systemd kullanıcı servisi olarak
-kurar: grafik oturumla başlar, onunla kapanır. Token
-`~/.config/computer-use-linux/http.token` içinde 600 izniyle üretilir, komut satırında
-görünmez. Varsayılan olarak yalnızca `127.0.0.1` dinlenir; uzaktan en güvenli
-yol SSH tünelidir:
+`deploy/install-service.sh` installs the HTTP adapter as a systemd user service that starts and stops with your graphical session. A token is generated at `~/.config/computer-use-linux/http.token` with `0600` permissions so it never appears on the command line. It binds to `127.0.0.1` by default; an SSH tunnel is the safest way to connect remotely:
 
 ```bash
-deploy/install-service.sh                         # bu makinede 127.0.0.1:8788
-ssh -N -L 8788:127.0.0.1:8788 kullanici@masaustu  # uzak ajanın makinesinde
-deploy/install-service.sh --host 0.0.0.0 --tls-cert cert.pem --tls-key key.pem   # doğrudan ağa (HTTPS)
+deploy/install-service.sh                         # 127.0.0.1:8788 on this machine
+ssh -N -L 8788:127.0.0.1:8788 user@desktop        # on the remote agent's machine
+deploy/install-service.sh --host 0.0.0.0 --tls-cert cert.pem --tls-key key.pem   # direct network (HTTPS)
 deploy/install-service.sh --uninstall
 ```
 
-Ağa açarken en az 24 karakterlik token zorunludur. Token sabit zamanlı
-karşılaştırılır, 4 MB'tan büyük ya da bozuk gövdeler 400 döner. Tarayıcıdan
-gelen istekler (`Origin` / çapraz site) reddedilir — bir web sayfası localhost'taki
-servise komut gönderemez; token'sız çalışırken `Host` da yerel ad olmalıdır.
+Exposing the service on the network requires a token of at least 24 characters. Tokens are compared in constant time, and payloads larger than 4 MB or malformed bodies return `400`. Browser requests (`Origin` / cross-site) are rejected so a web page cannot drive localhost; when running without a token, `Host` must also be a local hostname.
 
-Komutların tamamı: `computer-use-linux --help`. Ajan talimatı: [`adapters/skill/computer-use-linux.md`](adapters/skill/computer-use-linux.md).
+Full command list: `computer-use-linux --help`. Harness matrix: [docs/HARNESSES.md](docs/HARNESSES.md). Agent instructions: [`adapters/skill/computer-use-linux.md`](adapters/skill/computer-use-linux.md).
 
-## Mimari
+## Architecture
 
 ```
 core/computer_use_linux/
-  computer_use_linux.py      tek giriş noktası (facade); eylem kapsamı, after/wait/click_text
-  snapshot.py       anlık görüntü ref'leri (@sid:eN), hızlı yol + katı yeniden tanıma, fark
-  trace.py          CUL_TRACE=1 adım süreleri
-  lease.py          girdi kirası: makine genelinde tek fare/klavye yazarı
-  platforms/        işletim sistemi katmanı (Desktop sözleşmesi, base.py)
-    linux.py          KWin / Hyprland / Sway / X11 seçimi
+  computer_use_linux.py      single entry point (facade); action scoping, after/wait/click_text
+  snapshot.py       snapshot refs (@sid:eN), fast path + strict re-identification, diff
+  trace.py          CUL_TRACE=1 step timings
+  lease.py          input lease: single machine-wide mouse/keyboard writer at a time
+  platforms/        OS abstraction layer (Desktop contract, base.py)
+    linux.py          KWin / Hyprland / Sway / X11 selection
     x11.py wlroots.py X11 (XTEST, EWMH) · Sway, Hyprland IPC
-    windows.py        Win32 + SendInput + GDI; _wincon.py konsol yardımcısı
+    windows.py        Win32 + SendInput + GDI; _wincon.py console helper
     macos.py          Quartz CGEvent + CGWindowList + Terminal/iTerm2
-  kwin.py           pencereler + imleç konumu (KWin betiği → callDBus); servis için kalıcı izleyici
-  portal_input.py   fare/klavye daemon'ı (RemoteDesktop + ScreenCast oturumu)
-  terminals.py      masaüstündeki Konsole sekmeleri ve tmux bölmeleri
-  backends/gui.py   AT-SPI ağacı (Linux), isimle bulma/tıklama
-  backends/uia.py   UI Automation ağacı (Windows)
-  backends/ax.py    Accessibility ağacı (macOS)
-  backends/tui.py   Computer Use Linux'un kendi tmux/PTY oturumları
-  agent_cursor.py   görünür ajan imleci: hareket, kare çizimi, daemon (Unix soketi / belirteçli TCP)
-  xcursor.py        imleç arka ucu, Linux (X11/XWayland, click-through)
-  wincursor.py      imleç arka ucu, Windows (katmanlı pencere, WS_EX_TRANSPARENT)
-  maccursor.py      imleç arka ucu, macOS (ctypes objc, ignoresMouseEvents)
-adapters/  cli (+ arka plan servisi) · mcp · http · skill
+  kwin.py           windows + cursor position (KWin script → callDBus); persistent watcher for service
+  portal_input.py   mouse/keyboard daemon (RemoteDesktop + ScreenCast session)
+  terminals.py      open Konsole tabs and tmux panes on the desktop
+  backends/gui.py   AT-SPI tree (Linux), find/click by name
+  backends/uia.py   UI Automation tree (Windows)
+  backends/ax.py    Accessibility tree (macOS)
+  backends/tui.py   Computer Use Linux's own tmux/PTY sessions
+  agent_cursor.py   visible agent cursor: movement, frame rendering, daemon (Unix socket / tokenized TCP)
+  xcursor.py        cursor backend, Linux (X11/XWayland, click-through)
+  wincursor.py      cursor backend, Windows (layered window, WS_EX_TRANSPARENT)
+  maccursor.py      cursor backend, macOS (ctypes objc, ignoresMouseEvents)
+adapters/  cli (+ background service) · mcp · http · skill
 ```
 
-## Testler
+## Tests
 
 ```bash
 tests/run_all.sh
 ```
 
-Girdi enjeksiyonu yapan testler, `tests/sandbox.sh` ile açılan **izole** bir
-masaüstünde koşar: ayrı D-Bus, sanal KWin, ayrı portal ve PipeWire. Gerçek
-ekrana, fareye ve izinlere dokunmaz. İzin diyaloğunu da Computer Use Linux'un kendi
-erişilebilirlik okuması onaylar.
+Tests that inject input run inside an **isolated** desktop launched by `tests/sandbox.sh`: separate D-Bus, virtual KWin, separate portal and PipeWire. Your real screen, mouse, and permissions are untouched. Even the permission dialog is accepted using Computer Use Linux's own accessibility reader.
 
-- X11: başsız `Xvfb` içinde (`tests/x11_sandbox.sh`).
-- Sway: başsız gerçek Sway içinde (`tests/sway_sandbox.sh`): Sway IPC faresi,
-  wtype ile Türkçe yazı, grim, pencere eylemleri. Hyprland sahte `hyprctl` ile.
-- Windows: Wine içinde gerçek Windows Python'u, ayrı prefix ve başsız ekranla
-  (`tests/wine/setup.sh` bir kez, sonra `tests/wine/run.sh tests/test_windows_wine.py`):
-  gerçek Notepad penceresi ve cmd.exe konsolu açılır.
-- Anlık görüntü ref'leri: sahte ağaçla yol kayması, silinen/çoğalan öğe,
-  uygulama indeksi kayması, otomatik bekleme ve süreçler arası girdi kirası
-  (`tests/test_snapshot.py`).
-- macOS: Quartz/AX çağrıları sahte kütüphaneyle sınanır (`tests/test_macos_logic.py`).
-- Electron: sandbox'ta gerçek bir Electron penceresi açılır, butonu ağaçtaki
-  ref'iyle tıklanır (`CUL_ELECTRON=/yol/electron`; yoksa test atlanır).
-- AT-SPI hızlı yol: Xvfb içinde gerçek bir GTK uygulamasıyla yol kayması,
-  kaybolan/ikiz öğe, katı kip, `after`, `wait`, `fill` (`tests/test_atspi_fast.py`).
-- Hız: servis, `do`, gecikme bütçesi, tmux düzeltmeleri, ajan döngüsü (`tests/test_speed.py`).
+- X11: inside headless `Xvfb` (`tests/x11_sandbox.sh`).
+- Sway: inside real headless Sway (`tests/sway_sandbox.sh`): Sway IPC mouse, Turkish text via `wtype`, `grim`, window actions. Hyprland runs against a fake `hyprctl`.
+- Windows: real Windows Python under Wine with a dedicated prefix and headless display (`tests/wine/setup.sh` once, then `tests/wine/run.sh tests/test_windows_wine.py`): launches real Notepad and `cmd.exe`.
+- Snapshot refs: path drift, deleted/duplicate nodes, app index shifts, auto-wait, and cross-process input lease with a fake tree (`tests/test_snapshot.py`).
+- macOS: Quartz/AX calls tested against a fake library (`tests/test_macos_logic.py`).
+- Electron: opens a real Electron window in the sandbox and clicks its button by tree ref (`CUL_ELECTRON=/path/to/electron`; skipped if unset).
+- AT-SPI fast path: real GTK app in `Xvfb` covering path drift, missing/duplicate nodes, strict mode, `after`, `wait`, and `fill` (`tests/test_atspi_fast.py`).
+- Speed: daemon, `do`, latency budgets, tmux fixes, agent loop (`tests/test_speed.py`).
 
-## Sınırlar
+## Limitations
 
-- Linux: KDE Plasma 6 Wayland gerçek masaüstünde, X11 Xvfb içinde, Sway 1.10 başsız
-  gerçek bileşimcide, Hyprland sahte IPC ile test edildi. GNOME'da pencere listesi yalnızca AT-SPI'ye düşer.
-- Windows: Wine 10 üzerinde test edildi; gerçek Windows 10/11'de doğrulanmadı.
-  Wine'ın UI Automation'ı denetim ağacını gezemediği için isimle tıklama
-  Wine'da sınanamadı. Yönetici olarak çalışan pencerelere yalnızca yönetici
-  olarak çalışan Computer Use Linux ulaşır (UIPI).
-- macOS: kod yazıldı ve mantığı sahte Quartz ile test edildi, **gerçek bir
-  Mac'te henüz doğrulanmadı** — önizleme sürümü.
-- Konsole D-Bus yalnızca görünen ekranı verir; geçmiş satırlar için tmux gerekir.
-- Electron/Chromium uygulamaları ağacı ancak `--force-renderer-accessibility`
-  ile başlatılınca yayınlar; `computer-use-linux launch <program>` bayrağı ekler.
-  Çalışan bir uygulamada sonradan açılamaz, uygulamanın yeniden başlatılması gerekir.
-  Firefox tabanlı tarayıcılar ağacı kendiliğinden yayınlar. Oyunlar ve canvas
-  uygulamaları için ekran görüntüsü + koordinat tıklaması kullanılır.
-- v0.7'nin KWin kalıcı pencere izleyicisi, Wayland giriş servisindeki tek
-  komutta tık + imleci geri koyma ve servis tarafında kare kırpma gerçek KDE
-  masaüstünde henüz denenmedi (sahte servisle sınandı); izleyici kendini tek
-  seferlik okumayla doğrular, tutmazsa eski yola döner (`CUL_KWIN_WATCH=0`
-  ile kapatılır). Arka plan servisi macOS ve Windows'ta varsayılan kapalı
-  (`CUL_SERVICE=1`).
-- Görünür ajan imleci Linux'ta X11/XWayland ister (XWayland'siz saf Wayland'de görünmez, tıklama yine çalışır). Windows arka ucu Wine'da sınandı; macOS arka ucu önizleme, gerçek Mac'te denenmedi.
+- Linux: tested on a real KDE Plasma 6 Wayland desktop, X11 in `Xvfb`, real headless Sway 1.10, and fake IPC for Hyprland. On GNOME, window listing falls back to AT-SPI only.
+- Windows: tested on Wine 10; not yet verified on physical Windows 10/11. Because Wine's UI Automation does not walk control trees, click-by-name could not be exercised there. Elevated windows can only be controlled by an elevated Computer Use Linux process (UIPI).
+- macOS: implemented and logic-tested against fake Quartz, **not yet verified on a real Mac** — preview release.
+- Konsole D-Bus exposes only the visible screen; scrollback history requires `tmux`.
+- Electron/Chromium apps only expose their accessibility tree when launched with `--force-renderer-accessibility`; `computer-use-linux launch <program>` adds the flag automatically. It cannot be enabled on an already-running app without restarting it. Firefox-based browsers publish their tree by default. Games and canvas apps use screenshots plus coordinate clicks.
+- v0.7's persistent KWin window watcher, single-command click + pointer restore in the Wayland input daemon, and daemon-side frame cropping have not yet been run on a physical KDE desktop (tested with a fake daemon); the watcher validates itself against a one-shot read and falls back to the legacy path if they diverge (`CUL_KWIN_WATCH=0` disables it). The background service defaults to off on macOS and Windows (`CUL_SERVICE=1` enables it).
+- The visible agent cursor on Linux requires X11/XWayland (invisible on pure Wayland without XWayland; clicking still works). The Windows backend was tested under Wine; the macOS backend is a preview and untested on Mac hardware.
 
 MIT

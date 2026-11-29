@@ -8,7 +8,7 @@ Sayfadaki her sayı ölçülmüş bir değerdir:
   - MCP aracı           adapters/mcp/server.py içindeki @mcp.tool() sayısı
   - CLI komutu          adapters/cli/computer_use_linux_cli.py içindeki sub.add_parser( sayısı
   - giriş komutu        install.sh'ın ~/bin'e yazdığı sarmalayıcı sayısı
-  - yüzey               README.md "Ne yapabilir" tablosunun satırları
+  - yüzey               README.md "What it can do" tablosunun satırları
   - platform            aynı tablonun başlık sütunları (Linux, Windows, macOS);
                         platform matrisindeki kanallar da bu tablodan okunur
   - harness             docs/HARNESSES.md ilk tablosunun satırları
@@ -80,25 +80,43 @@ def md_table_rows(text: str, after: str | None = None) -> list[list[str]]:
 # Windows katmanının Wine 10 içindeki son uçtan uca sonucu (bkz. modül notu)
 WINE_RESULT = "47/47"
 
-# README "Ne yapabilir" tablosu: satır sırası ve platform başlıkları beklenen gibi
+# README "What it can do" tablosu: satır sırası ve platform başlıkları beklenen gibi
 # olmalı; değişirse derleme durur (sayfa README'den sessizce ayrışmasın).
-README_ROWS = ["Ekrandaki her pencere", "Gerçek fare", "Gerçek klavye", "Butona adıyla basma",
-               "Electron/Chromium'u ağacı açık başlatma", "Açık terminaller", "Kendi terminali", "Görünür ajan imleci", "Ekran görüntüsü",
-               "Paralel ajanlar"]
+README_ROWS = [
+    "Every window on screen",
+    "Real mouse",
+    "Real keyboard",
+    "Press a button by name",
+    "Launch Electron/Chromium with accessibility on",
+    "Open terminals",
+    "Its own terminal",
+    "Visible agent cursor",
+    "Screenshots",
+    "Parallel agents",
+]
 README_PLATFORMS = ["Linux", "Windows", "macOS"]
-# README hücrelerindeki Türkçe sözcüklerin İngilizcesi (ürün adları olduğu gibi kalır)
-CELL_EN = [("PipeWire yayını", "PipeWire stream"), ("her monitör ayrı", "one per monitor"),
-           ("Material Bibata imleçleri", "Material Bibata cursors"), ("ayrı daemon", "own daemon"),
-           ("konsol tamponu", "console buffer"), ("portalı", "portal"), ("pano", "clipboard"),
-           ("bayrak + ortam", "flag + environment"), ("bayrak", "flag"),
-           ("katmanlı pencere", "layered window"), ("sistem oku", "system arrow"),
-           ("imleç teman", "your cursor theme"), ("pencere", "window")]
+# README hücrelerindeki İngilizce ifadelerin Türkçesi (ürün adları olduğu gibi kalır)
+CELL_TR = [
+    ("PipeWire stream", "PipeWire yayını"),
+    ("one per monitor", "her monitör ayrı"),
+    ("Material Bibata cursors", "Material Bibata imleçleri"),
+    ("own daemon", "ayrı daemon"),
+    ("console buffer", "konsol tamponu"),
+    ("RemoteDesktop portal", "RemoteDesktop portalı"),
+    ("clipboard", "pano"),
+    ("flag + environment", "bayrak + ortam"),
+    ("flag", "bayrak"),
+    ("layered window", "katmanlı pencere"),
+    ("system arrow", "sistem oku"),
+    ("your cursor theme", "imleç teman"),
+    ("window", "pencere"),
+]
 
 
 def readme_matrix() -> tuple[list[str], list[tuple[str, list[str]]]]:
-    """README "Ne yapabilir" tablosu: (platformlar, [(satır adı, [hücreler])])."""
+    """README "What it can do" tablosu: (platformlar, [(satır adı, [hücreler])])."""
     text = read("README.md")
-    text = text[text.index("## Ne yapabilir"):]
+    text = text[text.index("## What it can do"):]
     lines = []
     for ln in text.splitlines():
         if ln.startswith("|"):
@@ -115,19 +133,19 @@ def readme_matrix() -> tuple[list[str], list[tuple[str, list[str]]]]:
     if head != README_PLATFORMS:
         raise SystemExit(f"README platform başlıkları değişti: {head}")
     if [r[0] for r in rows] != README_ROWS:
-        raise SystemExit(f"README 'Ne yapabilir' satırları değişti: {[r[0] for r in rows]}")
+        raise SystemExit(f"README 'What it can do' satırları değişti: {[r[0] for r in rows]}")
     if any(len(r[1]) != len(head) for r in rows):
-        raise SystemExit("README 'Ne yapabilir' tablosunda eksik hücre var")
+        raise SystemExit("README 'What it can do' tablosunda eksik hücre var")
     return head, rows
 
 
 def cell_text(cell: str, lang: str) -> str:
-    if lang == "tr":
+    if lang == "en":
+        if re.search(r"[ıİşŞğĞüÜöÖçÇ]", cell):
+            raise SystemExit(f"README hücresinde Türkçe karakter kaldı: {cell}")
         return cell
-    for a, b in CELL_EN:
+    for a, b in CELL_TR:
         cell = cell.replace(a, b)
-    if re.search(r"[ıİşŞğĞüÜöÖçÇ]", cell):
-        raise SystemExit(f"README hücresinin İngilizcesi yok (CELL_EN'e ekleyin): {cell}")
     return cell
 
 
@@ -146,10 +164,10 @@ def stats() -> dict[str, int]:
                     with open(os.path.join(d, fn), encoding="utf-8") as f:
                         py_lines += sum(1 for _ in f)
     st = {
-        "mcp_tools": len(re.findall(r"^@mcp\.tool\(\)", read("adapters/mcp/server.py"), re.M)),
+        "mcp_tools": len(re.findall(r"^@mcp\.tool\(", read("adapters/mcp/server.py"), re.M)),
         "cli_cmds": len(re.findall(r"\bsub\.add_parser\(", read("adapters/cli/computer_use_linux_cli.py"))),
         "entry_cmds": len(re.findall(r'^cat > "\$BIN/', read("install.sh"), re.M)),
-        "surfaces": len(md_table_rows(read("README.md"), after="## Ne yapabilir")),
+        "surfaces": len(md_table_rows(read("README.md"), after="## What it can do")),
         "platforms": len(readme_matrix()[0]),
         "harnesses": len(harness_names()),
         "suites": len(re.findall(r'^run "', run_all, re.M)),
@@ -188,11 +206,11 @@ TERM_MSG = {"en": "Fix both, then rerun the suite",
 # HARNESSES.md'deki genel (ürün adı olmayan) satırların görünen adları.
 # Bilinmeyen bir satır ürün adı sayılır ve " / " ile bölünür.
 HARNESS_GENERIC = {
-    "Özel / proxy'lenmiş CLI": {"en": "your own CLI", "tr": "kendi CLI'ın"},
-    "HTTP-tabanlı uzak ajan": {"en": "remote agents over HTTP", "tr": "HTTP ile uzak ajanlar"},
-    "Tool-calling'siz model": {"en": "models without tool calling", "tr": "tool calling'i olmayan modeller"},
-    "Görsel model": {"en": "vision models", "tr": "görsel modeller"},
-    "Başsız sunucu (GUI yok)": {"en": "headless servers", "tr": "ekransız sunucular"},
+    "Custom / proxied CLI": {"en": "your own CLI", "tr": "kendi CLI'ın"},
+    "HTTP-based remote agent": {"en": "remote agents over HTTP", "tr": "HTTP ile uzak ajanlar"},
+    "Model without tool calling": {"en": "models without tool calling", "tr": "tool calling'i olmayan modeller"},
+    "Vision model": {"en": "vision models", "tr": "görsel modeller"},
+    "Headless server (no GUI)": {"en": "headless servers", "tr": "ekransız sunucular"},
 }
 
 S = {
