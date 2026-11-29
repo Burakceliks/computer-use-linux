@@ -2,6 +2,8 @@
   <img src="./docs/assets/banner.svg" alt="Computer Use Linux: eyes and hands for AI agents on a real desktop" width="100%">
 </p>
 
+<h1 align="center">Computer Use Linux</h1>
+
 <p align="center">
   <a href="https://computeruselinux.vercel.app"><img src="https://img.shields.io/badge/site-computeruselinux.vercel.app-f2922b?style=flat-square" alt="Site"></a>
   <a href="https://github.com/m3lonxd/computer-use-linux/releases/latest"><img src="https://img.shields.io/github/v/release/m3lonxd/computer-use-linux?style=flat-square&color=50fa7b" alt="GitHub release"></a>
@@ -225,4 +227,4 @@ Tests that inject input run inside an **isolated** desktop launched by `tests/sa
 - v0.7's persistent KWin window watcher, single-command click + pointer restore in the Wayland input daemon, and daemon-side frame cropping have not yet been run on a physical KDE desktop (tested with a fake daemon); the watcher validates itself against a one-shot read and falls back to the legacy path if they diverge (`CUL_KWIN_WATCH=0` disables it). The background service defaults to off on macOS and Windows (`CUL_SERVICE=1` enables it).
 - The visible agent cursor on Linux requires X11/XWayland (invisible on pure Wayland without XWayland; clicking still works).
 
-MIT
+Maintained by [m3lon (m3lonxd)](https://github.com/m3lonxd) · MIT
