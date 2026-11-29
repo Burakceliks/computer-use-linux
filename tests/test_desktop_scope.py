@@ -1,0 +1,51 @@
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "core"))
+
+from computer_use_linux.desktop import ComputerUseLinux
+from computer_use_linux.models import Screenshot
+
+
+class TestDesktopScope(unittest.TestCase):
+    def test_check_button_and_screen_point(self):
+        cul = ComputerUseLinux.__new__(ComputerUseLinux)
+        for btn in ("left", "right", "middle"):
+            cul._check_button(btn)
+        with self.assertRaises(ValueError):
+            cul._check_button("side")
+
+        self.assertEqual(cul.screen_point(10.6, -2.4, from_shot=False), (11, -2))
+        cul.last_screenshot = lambda: None
+        with self.assertRaises(RuntimeError):
+            cul.screen_point(10, 20, from_shot=True)
+
+        shot = Screenshot(path="/tmp/x.png", width=200, height=100, scale=2.0, origin=(10, 20))
+        cul.last_screenshot = lambda: shot
+        self.assertEqual(cul.screen_point(100, 50, from_shot=True), (60, 45))
+
+    def test_scope_memoizes_and_forgets(self):
+        cul = ComputerUseLinux.__new__(ComputerUseLinux)
+        calls = 0
+
+        def compute():
+            nonlocal calls
+            calls += 1
+            return calls
+
+        self.assertEqual(cul._m("k", compute), 1)
+        self.assertEqual(cul._m("k", compute), 2)
+
+        with cul._scope():
+            self.assertEqual(cul._m("k", compute), 3)
+            with cul._scope():
+                self.assertEqual(cul._m("k", compute), 3)
+            cul._forget()
+            self.assertEqual(cul._m("k", compute), 4)
+        self.assertIsNone(cul._memo)
+
+
+if __name__ == "__main__":
+    unittest.main()
