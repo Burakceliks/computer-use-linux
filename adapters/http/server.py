@@ -310,7 +310,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path.rstrip("/")
         if path == "/health":
-            return self._send(200, {"ok": True})
+            from computer_use_linux import __version__
+            return self._send(200, {"ok": True, "version": __version__})
         if self._browser_blocked():
             return self._send(403, {"error": "tarayıcıdan erişim kapalı (--allow-origin)"})
         if not self._authed():

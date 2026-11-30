@@ -39,5 +39,16 @@ class TestHttpServerEdges(unittest.TestCase):
             self.assertEqual(len(err_res["steps"]), 2)
 
 
+    def test_health_endpoint_includes_package_version(self):
+        from computer_use_linux import __version__
+        handler = object.__new__(server.Handler)
+        handler.path = "/health"
+        sent = {}
+        handler._send = lambda code, obj: sent.update(code=code, obj=obj)
+        handler.do_GET()
+        self.assertEqual(sent["code"], 200)
+        self.assertEqual(sent["obj"], {"ok": True, "version": __version__})
+
+
 if __name__ == "__main__":
     unittest.main()
