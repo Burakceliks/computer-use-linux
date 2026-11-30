@@ -69,7 +69,7 @@ command -v spectacle >/dev/null 2>&1 || command -v grim >/dev/null 2>&1 \
     || echo "  ✗ ekran görüntüsü — sudo apt install spectacle"
 pychk "import PIL" "Pillow (kırp/küçült)" "sudo apt install python3-pil"
 pychk "import Xlib" "python-xlib (görünür ajan imleci)" "sudo apt install python3-xlib"
-pychk "import mcp" "mcp (MCP adaptörü, opsiyonel)" "pip install mcp"
+pychk "import mcp" "mcp (MCP adaptörü, opsiyonel)" "pip install 'mcp>=2'"
 
 echo
 if ! echo ":$PATH:" | grep -q ":$BIN:"; then

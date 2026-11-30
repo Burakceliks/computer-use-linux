@@ -18,11 +18,17 @@ EXPECTED = {"cul_observe", "cul_windows", "cul_window_action",
             "cul_click", "cul_click_at", "cul_click_text"}
 
 
-def main() -> int:
+# Python SDK'nın stdio_client'ı (ve bazı istemciler) sunucuyu yalnız bu
+# değişkenlerle başlatır: D-Bus/DISPLAY yok. Sunucu oturumu kendisi bulmalı.
+MINIMAL_KEYS = ("HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER")
+
+
+def run(label: str, env: dict) -> int:
+    print(f"[{label}]")
     p = subprocess.Popen([sys.executable, f"{ROOT}/adapters/mcp/server.py"],
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                          stderr=subprocess.DEVNULL, text=True,
-                         env={**os.environ, "CUL_CURSOR": "0"})
+                         env={**env, "CUL_CURSOR": "0"})
     seq = iter(range(1, 100))
 
     def rpc(method, params=None, notify=False):
@@ -115,8 +121,13 @@ def main() -> int:
               hid["content"][0]["text"][:80])
     finally:
         p.terminate()
-    print(f"MCP: {'TAMAM' if not fails else f'{fails} başarısız'}")
+    print(f"MCP [{label}]: {'TAMAM' if not fails else f'{fails} başarısız'}")
     return 1 if fails else 0
+
+
+def main() -> int:
+    minimal = {k: os.environ[k] for k in MINIMAL_KEYS if k in os.environ}
+    return run("tam ortam", dict(os.environ)) | run("kısıtlı ortam (SDK varsayılanı)", minimal)
 
 
 if __name__ == "__main__":

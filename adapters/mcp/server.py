@@ -639,7 +639,60 @@ def _slim_schemas() -> None:
 _slim_schemas()
 
 
+_SESSION_KEYS = ("DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY",
+                 "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP", "XAUTHORITY")
+
+
+def _recover_session_env() -> None:
+    """Fill in desktop-session variables an MCP client did not pass on.
+
+    Several MCP clients (the official Python SDK's stdio_client among them)
+    start servers with a minimal environment: no DBUS_SESSION_BUS_ADDRESS,
+    DISPLAY or WAYLAND_DISPLAY. libatspi then cannot reach the accessibility
+    bus and aborts the whole process (dbind g_error), so every later tool call
+    fails with "Connection closed". Only missing keys are set; values the
+    client did pass always win.
+    """
+    if not sys.platform.startswith("linux"):
+        return
+    import os
+    env = os.environ
+    if not env.get("XDG_RUNTIME_DIR"):
+        d = f"/run/user/{os.getuid()}"
+        if os.path.isdir(d):
+            env["XDG_RUNTIME_DIR"] = d
+    runtime = env.get("XDG_RUNTIME_DIR", "")
+    if not env.get("DBUS_SESSION_BUS_ADDRESS") and runtime and os.path.exists(f"{runtime}/bus"):
+        env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={runtime}/bus"
+    missing = [k for k in _SESSION_KEYS if not env.get(k)]
+    if not missing:
+        return
+    # The graphical session exports its real values to the systemd user
+    # manager (dbus-update-activation-environment --systemd): authoritative.
+    import subprocess
+    try:
+        out = subprocess.run(["systemctl", "--user", "show-environment"],
+                             capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    for line in out.splitlines():
+        key, sep, val = line.partition("=")
+        if sep and key in missing and val and not env.get(key):
+            env[key] = val
+    # Last resort: unambiguous sockets only, never a guess between several.
+    if not env.get("WAYLAND_DISPLAY") and runtime and os.path.exists(f"{runtime}/wayland-0"):
+        env["WAYLAND_DISPLAY"] = "wayland-0"
+    if not env.get("DISPLAY"):
+        try:
+            xs = [n for n in os.listdir("/tmp/.X11-unix") if n[1:].isdigit()]
+        except OSError:
+            xs = []
+        if len(xs) == 1:
+            env["DISPLAY"] = f":{xs[0][1:]}"
+
+
 def main() -> None:
+    _recover_session_env()
     mcp.run(transport="stdio")
 
 

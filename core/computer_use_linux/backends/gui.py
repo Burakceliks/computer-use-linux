@@ -7,6 +7,7 @@ tıklanır. KDE/GNOME/GTK/Qt uygulamalarında çalışır. Electron uygulamalar�
 from __future__ import annotations
 
 import os
+import sys
 import shutil
 import struct
 import subprocess
@@ -67,8 +68,23 @@ def _budget() -> list:
             time.monotonic() + ms / 1000 if ms > 0 else float("inf"), False]
 
 
+def _session_bus_reachable() -> bool:
+    """AT-SPI veri yolu adresi ya oturum D-Bus'ından (org.a11y.Bus) ya da X
+    kök penceresinden (AT_SPI_BUS) gelir; ikisi de yoksa bağlanamaz."""
+    if not sys.platform.startswith("linux"):
+        return True
+    if os.environ.get("DBUS_SESSION_BUS_ADDRESS") or os.environ.get("DISPLAY"):
+        return True
+    runtime = os.environ.get("XDG_RUNTIME_DIR")    # libdbus yalnız bu değişkene bakar
+    return bool(runtime) and os.path.exists(os.path.join(runtime, "bus"))
+
+
 def _atspi():
     """Atspi modülünü tembel yükle; yoksa None."""
+    if not _session_bus_reachable():
+        # libatspi erişilebilirlik veri yolunu bulamazsa süreci g_error ile
+        # öldürür (yakalanamaz): GUI'yi devre dışı say, süreç yaşasın.
+        return None
     try:
         import gi
         gi.require_version("Atspi", "2.0")

@@ -26,8 +26,8 @@ dependencies = [
 # ekran görüntüsünü pencereye kırpma / küçültme
 image = ["pillow>=9"]
 # MCP sunucusu (computer-use-linux-mcp)
-mcp = ["mcp>=1.2"]
-all = ["pillow>=9", "mcp>=1.2"]
+mcp = ["mcp>=2"]
+all = ["pillow>=9", "mcp>=2"]
 
 [project.scripts]
 computer-use-linux = "computer_use_linux_adapters.cli.computer_use_linux_cli:main"
