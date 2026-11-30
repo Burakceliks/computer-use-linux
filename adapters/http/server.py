@@ -77,7 +77,7 @@ _NR = None
 _LOCK = threading.Lock()                # çekirdek iş parçacığı güvenli değil: sırayla
 _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
 _AFTER_OK = {"click", "click_at", "click_text", "fill", "set_text", "key", "type",
-             "window_action", "scroll", "drag", "batch"}
+             "window_action", "move", "scroll", "drag", "batch"}
 MAX_BODY = 4 * 1024 * 1024   # type/set_text için bol; daha büyüğü hata
 MIN_REMOTE_TOKEN = 24
 
@@ -219,6 +219,10 @@ def _dispatch(method: str, body: dict):
         nr.click_at(x, y, button=body.get("button", "left"),
                     count=2 if body.get("double") else 1)
         return {"ok": True, "clicked": [x, y]}
+    if method == "move":
+        x, y = nr.screen_point(float(_need(body, "x")), float(_need(body, "y")),
+                               bool(body.get("from_screenshot", FROM_SHOT_DEFAULT)))
+        return {"ok": nr.move(x, y), "at": [x, y]}
     if method == "cursor":
         x, y = nr.screen_point(float(_need(body, "x")), float(_need(body, "y")),
                                bool(body.get("from_screenshot", FROM_SHOT_DEFAULT)))
