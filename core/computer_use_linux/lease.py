@@ -7,6 +7,7 @@ yoksa makinedeki her çağıran sıraya girerdi.
 """
 from __future__ import annotations
 
+import math
 import os
 import threading
 import time
@@ -57,10 +58,52 @@ else:
         fcntl.flock(fd, fcntl.LOCK_UN)
 
 
+def _resolve_timeout(timeout: float | None) -> float:
+    """Resolve and validate the lease timeout in seconds.
+
+    Unset, empty, or whitespace-only ``CUL_LEASE_TIMEOUT`` falls back to
+    ``DEFAULT_TIMEOUT``. Non-numeric, non-finite (NaN/inf), or negative values
+    raise ``ValueError`` for both explicit arguments and ``CUL_LEASE_TIMEOUT``.
+    """
+    if timeout is None:
+        raw = os.environ.get("CUL_LEASE_TIMEOUT")
+        if raw is None or not raw.strip():
+            return DEFAULT_TIMEOUT
+        try:
+            value = float(raw.strip())
+        except ValueError:
+            raise ValueError(
+                f"CUL_LEASE_TIMEOUT must be a finite non-negative number, got {raw!r}"
+            ) from None
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(
+                f"CUL_LEASE_TIMEOUT must be a finite non-negative number, got {raw!r}"
+            )
+        return value
+
+    if isinstance(timeout, bool):
+        raise ValueError(f"timeout must be a finite non-negative number, got {timeout!r}")
+    try:
+        value = float(timeout)
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"timeout must be a finite non-negative number, got {timeout!r}"
+        ) from None
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"timeout must be a finite non-negative number, got {timeout!r}")
+    return value
+
+
 @contextmanager
 def input_lease(timeout: float | None = None) -> Iterator[None]:
     """Fiziksel girdi gönderirken tutulan kilit. Başka süreç tutuyorsa
-    `timeout` saniye beklenir, sonra LeaseTimeout."""
+    `timeout` saniye beklenir, sonra LeaseTimeout.
+
+    `timeout` None ise `CUL_LEASE_TIMEOUT` ortam değişkeni okunur; tanımsız,
+    boş veya yalnızca boşluk içeriyorsa `DEFAULT_TIMEOUT` kullanılır. Negatif,
+    sonlu olmayan (NaN/inf) veya sayısal olmayan değerler `ValueError` fırlatır.
+    `timeout=0` tek seferlik beklemesiz deneme yapar."""
+    resolved_timeout = _resolve_timeout(timeout)
     if getattr(_local, "depth", 0):
         _local.depth += 1
         try:
@@ -68,8 +111,7 @@ def input_lease(timeout: float | None = None) -> Iterator[None]:
         finally:
             _local.depth -= 1
         return
-    if timeout is None:
-        timeout = float(os.environ.get("CUL_LEASE_TIMEOUT", DEFAULT_TIMEOUT))
+    timeout = resolved_timeout
     fd = os.open(_path(), os.O_RDWR | os.O_CREAT, 0o600)
     try:
         deadline = time.monotonic() + timeout
