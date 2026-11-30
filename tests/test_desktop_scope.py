@@ -47,5 +47,11 @@ class TestDesktopScope(unittest.TestCase):
         self.assertIsNone(cul._memo)
 
 
+    def test_drag_rejects_invalid_button(self):
+        cul = ComputerUseLinux.__new__(ComputerUseLinux)
+        with self.assertRaises(ValueError):
+            cul.drag(0, 0, 10, 10, button="side", steps=5)
+
+
 if __name__ == "__main__":
     unittest.main()
