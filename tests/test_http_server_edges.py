@@ -106,6 +106,8 @@ class TestHttpServerEdges(unittest.TestCase):
                     server._dispatch("click_at", {"x": bad, "y": 10})
                 with self.assertRaises(server.BadRequest):
                     server._dispatch("drag", {"x1": 0, "y1": 0, "x2": bad, "y2": 10})
+                with self.assertRaises(server.BadRequest):
+                    server._dispatch("move", {"x": bad, "y": 10})
             for bad_int in (True, False, 1.5):
                 with self.assertRaises(server.BadRequest):
                     server._dispatch("scroll", {"steps": bad_int})

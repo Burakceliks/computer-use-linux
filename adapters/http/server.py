@@ -250,7 +250,7 @@ def _dispatch(method: str, body: dict):
                     count=2 if body.get("double") else 1)
         return {"ok": True, "clicked": [x, y]}
     if method == "move":
-        x, y = nr.screen_point(float(_need(body, "x")), float(_need(body, "y")),
+        x, y = nr.screen_point(_finite_float(_need(body, "x"), "x"), _finite_float(_need(body, "y"), "y"),
                                bool(body.get("from_screenshot", FROM_SHOT_DEFAULT)))
         return {"ok": nr.move(x, y), "at": [x, y]}
     if method == "cursor":
