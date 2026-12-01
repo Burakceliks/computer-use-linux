@@ -555,7 +555,7 @@ def cul_batch(steps: list[dict], after: bool = True) -> dict:
     steps: [{"tool": "click", "args": {"ref": "@s…:e4"}},
             {"tool": "type", "args": {"text": "7"}},
             {"tool": "key", "args": {"combo": "Return"}}]
-    tool is one of: click, click_text, click_at, set_text, fill, key, type,
+    tool is one of: click, click_text, click_at, move, set_text, fill, key, type,
     scroll, drag, window_action, wait, tree, find, terminal_send,
     terminal_read, run, send_keys, read_screen (args as in those tools).
     after=True (default) appends what changed on screen afterwards, so no

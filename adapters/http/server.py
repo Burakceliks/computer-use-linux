@@ -21,6 +21,7 @@ API (hepsi POST, JSON gövde; GET /health ve GET /caps de var):
   POST /screenshot {path, window_ref, max_width, screen, region}  -> meta (+ GET /screenshot.png)
   POST /window_action {ref, action}         activate | close | minimize
   POST /click_at {x, y, button, double, from_screenshot}
+  POST /move    {x, y, from_screenshot}     imleci tıkla olmadan taşı
   POST /scroll  {steps, horizontal, x, y}   POST /drag {x1, y1, x2, y2}
   Koordinatlar ekran pikseli; from_screenshot:true (ya da --from-shot-default) → son görüntünün pikseli
   POST /cursor  {x, y, from_screenshot}   POST /cursor_hide   ajanın görünür imleci
