@@ -239,7 +239,13 @@ def _dispatch(method: str, body: dict):
         fs = bool(body.get("from_screenshot", FROM_SHOT_DEFAULT))
         a = nr.screen_point(float(_need(body, "x1")), float(_need(body, "y1")), fs)
         b = nr.screen_point(float(_need(body, "x2")), float(_need(body, "y2")), fs)
-        return {"ok": nr.drag(a[0], a[1], b[0], b[1])}
+        btn = body.get("button", "left")
+        if not isinstance(btn, str):
+            raise ValueError(f"bilinmeyen fare düğmesi: {btn}")
+        raw_steps = body.get("steps", 12)
+        if isinstance(raw_steps, bool) or not isinstance(raw_steps, int):
+            raise ValueError("steps bir tam sayı olmalı")
+        return {"ok": nr.drag(a[0], a[1], b[0], b[1], button=btn, steps=raw_steps)}
     if method == "terminals":
         return nr.terminals()
     if method == "terminal_read":

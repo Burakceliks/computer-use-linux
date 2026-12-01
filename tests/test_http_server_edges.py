@@ -56,6 +56,32 @@ class TestHttpServerEdges(unittest.TestCase):
 
             with self.assertRaises(server.BadRequest):
                 server._dispatch("move", {"x": 10})
+    def test_drag_forwards_button_and_steps_and_validates(self):
+        calls = []
+        fake_nr = mock.Mock()
+        fake_nr.screen_point.side_effect = lambda x, y, _fs: (int(x), int(y))
+        def fake_drag(x1, y1, x2, y2, button="left", steps=12):
+            if button not in ("left", "right", "middle"):
+                raise ValueError(f"bilinmeyen fare düğmesi: {button}")
+            calls.append((x1, y1, x2, y2, button, steps))
+            return True
+        fake_nr.drag.side_effect = fake_drag
+
+        with mock.patch.object(server, "get_nr", return_value=fake_nr):
+            res1 = server._dispatch("drag", {"x1": 1, "y1": 2, "x2": 3, "y2": 4})
+            self.assertEqual(res1, {"ok": True})
+            self.assertEqual(calls[-1], (1, 2, 3, 4, "left", 12))
+
+            res2 = server._dispatch("drag", {"x1": 1, "y1": 2, "x2": 3, "y2": 4, "button": "right", "steps": 6})
+            self.assertEqual(res2, {"ok": True})
+            self.assertEqual(calls[-1], (1, 2, 3, 4, "right", 6))
+
+            with self.assertRaises(ValueError):
+                server._dispatch("drag", {"x1": 1, "y1": 2, "x2": 3, "y2": 4, "button": "side"})
+            with self.assertRaises(ValueError):
+                server._dispatch("drag", {"x1": 1, "y1": 2, "x2": 3, "y2": 4, "steps": "fast"})
+            with self.assertRaises(ValueError):
+                server._dispatch("drag", {"x1": 1, "y1": 2, "x2": 3, "y2": 4, "steps": True})
 
 
 if __name__ == "__main__":

@@ -291,12 +291,13 @@ def cul_scroll(steps: int, x: Optional[float] = None, y: Optional[float] = None,
 @mcp.tool(structured_output=False)
 @_tool_errors
 def cul_drag(x1: float, y1: float, x2: float, y2: float,
-                   from_screenshot: bool = True) -> bool:
+                   from_screenshot: bool = True,
+                   button: str = "left", steps: int = 12) -> bool:
     """Press at (x1, y1), move to (x2, y2), release — drag and drop, sliders, selections."""
     nr = _get_desktop()
     a = nr.screen_point(x1, y1, from_screenshot)
     b = nr.screen_point(x2, y2, from_screenshot)
-    return bool(nr.drag(a[0], a[1], b[0], b[1]))
+    return bool(nr.drag(a[0], a[1], b[0], b[1], button=button, steps=steps))
 
 
 @mcp.tool(structured_output=False)
