@@ -668,9 +668,10 @@ class ComputerUseLinux:
             raise RuntimeError("kayıtlı ekran görüntüsü yok — önce screenshot alın")
         return shot.to_screen(x, y)
 
-    def move(self, x: int, y: int) -> bool:
+    def move(self, x: float, y: float, from_shot: bool = False) -> bool:
+        sx, sy = self.screen_point(x, y, from_shot)
         with self._lease():
-            self.desktop.move(int(x), int(y))
+            self.desktop.move(sx, sy)
         return True
 
     def scroll(self, dy: int, dx: int = 0, at: Optional[tuple[int, int]] = None,
