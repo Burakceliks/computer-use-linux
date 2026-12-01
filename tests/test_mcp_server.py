@@ -195,26 +195,28 @@ class TestMcpServer(unittest.TestCase):
         for expected in ("cul_observe", "cul_windows", "cul_click", "cul_move", "cul_cursor", "cul_batch", "cul_drag"):
             self.assertIn(expected, tools)
 
+        res_uris = {str(u) for u in mcp_server.mcp._resource_manager._resources.keys()}
+        tpl_uris = {str(u) for u in mcp_server.mcp._resource_manager._templates.keys()}
+        self.assertIn("cul://windows", res_uris)
+        self.assertIn("cul://terminals", res_uris)
+        self.assertIn("cul://tree/{ref}", tpl_uris)
+
     def test_cul_move_and_batch_move_forward_translated_coordinates(self):
         fake_nr = mock.Mock()
         fake_nr.screen_point.side_effect = lambda x, y, fs: (int(x * 2), int(y * 2)) if fs else (int(x), int(y))
         fake_nr.move.return_value = True
         fake_nr.windows.return_value = []
         with mock.patch.object(mcp_server, "_get_desktop", return_value=fake_nr):
-            self.assertTrue(mcp_server.cul_move(10.5, 20.0, from_screenshot=True))
+            self.assertEqual(json.loads(mcp_server.cul_move(10.5, 20.0, from_screenshot=True)), True)
             fake_nr.screen_point.assert_called_with(10.5, 20.0, True)
             fake_nr.move.assert_called_with(21, 40)
             self.assertIn("move", mcp_server._BATCH_TOOLS)
-            batch_res = mcp_server.cul_batch([{"tool": "move", "args": {"x": 15, "y": 25, "from_screenshot": False}}], after=False)
+            batch_res = json.loads(
+                mcp_server.cul_batch([{"tool": "move", "args": {"x": 15, "y": 25, "from_screenshot": False}}], after=False)
+            )
             self.assertTrue(batch_res["ok"])
             self.assertEqual(batch_res["steps"][0]["result"], True)
             fake_nr.move.assert_called_with(15, 25)
-
-        res_uris = {str(u) for u in mcp_server.mcp._resource_manager._resources.keys()}
-        tpl_uris = {str(u) for u in mcp_server.mcp._resource_manager._templates.keys()}
-        self.assertIn("cul://windows", res_uris)
-        self.assertIn("cul://terminals", res_uris)
-        self.assertIn("cul://tree/{ref}", tpl_uris)
 
 
 if __name__ == "__main__":
