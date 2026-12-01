@@ -7,7 +7,7 @@ fail=0
 # 77 = gereken bileşimci/araç yok, test atlandı (başarısızlık sayılmaz)
 run() {
     echo; echo "▶ $1"; shift
-    "$@" 2>&1 | grep -E '✓|✗|⊘|SONUÇ|SNAPSHOT|KABUL|SANDBOX|MCP:|HTTP:|WLROOTS|WINDOWS|MACOS|PLATFORM|İMLEÇ|ELECTRON|SWAY|GNOME|DAEMON|KARE|GİRİŞ|AJANLAR|HIZ|ATSPI|atlandı'
+    "$@" 2>&1 | grep -E '✓|✗|⊘|SONUÇ|SNAPSHOT|KABUL|SANDBOX|MCP:|HTTP:|WLROOTS|WINDOWS|MACOS|PLATFORM|İMLEÇ|ELECTRON|SWAY|GNOME|DAEMON|KARE|GİRİŞ|AJANLAR|HIZ|ATSPI|atlandı|Ran [0-9]+ tests|^OK$|^FAILED'
     local rc=${PIPESTATUS[0]}
     [[ $rc -eq 0 || $rc -eq 77 ]] || fail=1
 }
@@ -39,6 +39,22 @@ run "giriş — sandbox"           tests/sandbox.sh python3 tests/test_input_san
 run "CLI uçtan uca — sandbox"   tests/sandbox.sh bash -c 'cd tests && python3 test_cli_sandbox.py'
 run "gerçek Sway — başsız"      tests/sway_sandbox.sh python3 tests/test_sway_sandbox.py
 run "GNOME mantık (sahte D-Bus)"   python3 tests/test_gnome_logic.py
+run "veri modelleri (birim)"       env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_models.py
+run "izleme/trace (birim)"         env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_trace.py
+run "giriş kirası (birim)"         env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_lease.py
+run "ajan kimliği (birim)"         env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_agent_identity.py
+run "PNG yardımcıları (birim)"     env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_png_helpers.py
+run "başlatma yardımcıları (birim)" env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_launch_helpers.py
+run "terminal mantığı (birim)"     env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_terminals_logic.py
+run "TUI arka ucu (birim)"         env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_tui_backend.py
+run "platform tabanı (birim)"      env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_platform_base.py
+run "masaüstü kapsamı (birim)"     env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_desktop_scope.py
+run "CLI ayrıştırıcı (birim)"      env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_cli_parser.py
+run "ajan döngüsü (birim)"         env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_agent_loop.py
+run "HTTP sınır durumları (birim)" env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_http_server_edges.py
+run "KWin mantığı (birim)"         env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_kwin_logic.py
+run "kurulum betikleri (sözdizim)" env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_install_script.py
+run "MCP sunucusu (birim)"         env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_mcp_server.py
 run "gerçek GNOME — başsız"    tests/gnome_sandbox.sh python3 tests/test_gnome_sandbox.py
 run "Electron — sandbox"        tests/sandbox.sh bash -c 'cd tests && python3 test_electron_sandbox.py'
 echo; [[ $fail -eq 0 ]] && echo "TÜMÜ GEÇTİ" || echo "BAŞARISIZ TEST VAR"
