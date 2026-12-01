@@ -53,5 +53,17 @@ class TestDesktopScope(unittest.TestCase):
             cul.drag(0, 0, 10, 10, button="side", steps=5)
 
 
+    def test_move_from_shot_translates_and_errors_without_screenshot(self):
+        import contextlib
+        cul = ComputerUseLinux.__new__(ComputerUseLinux); moved = []
+        class FakeDesktop:
+            def move(self, x, y): moved.append((x, y))
+        cul.desktop = FakeDesktop(); cul._lease = lambda: contextlib.nullcontext(); cul.last_screenshot = lambda: None
+        with self.assertRaises(RuntimeError): cul.move(10.5, 20.5, from_shot=True)
+        cul.last_screenshot = lambda: Screenshot(path="/tmp/x.png", width=200, height=100, scale=2.0, origin=(10, 20))
+        self.assertTrue(cul.move(100.0, 50.0, from_shot=True)); self.assertEqual(moved[-1], (60, 45))
+        self.assertTrue(cul.move(12.8, 34.2)); self.assertEqual(moved[-1], (13, 34))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -264,8 +264,9 @@ def cmd_fill(nr, a) -> None:
 
 
 def cmd_move(nr, a) -> None:
-    nr.move(a.x, a.y)
-    _out({"ok": True, "x": a.x, "y": a.y}, a.json, f"imleç ({a.x},{a.y})")
+    sx, sy = nr.screen_point(a.x, a.y, a.from_shot)
+    nr.move(sx, sy)
+    _out({"ok": True, "x": sx, "y": sy}, a.json, f"imleç ({sx},{sy})")
 
 
 def cmd_scroll(nr, a) -> None:
@@ -670,7 +671,8 @@ def build_parser() -> argparse.ArgumentParser:
     _add_after(fl)
     fl.set_defaults(fn=cmd_fill)
     mv = sub.add_parser("move", help="imleci taşı")
-    mv.add_argument("x", type=int); mv.add_argument("y", type=int)
+    mv.add_argument("x", type=float); mv.add_argument("y", type=float)
+    mv.add_argument("--from-shot", action="store_true", help="son ekran görüntüsündeki piksel")
     mv.set_defaults(fn=cmd_move)
     scr = sub.add_parser("scroll", help="tekerlek (+aşağı, -yukarı)")
     scr.add_argument("steps", type=int)

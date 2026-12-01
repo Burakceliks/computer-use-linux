@@ -49,5 +49,21 @@ class TestCliParser(unittest.TestCase):
         self.assertEqual((a_btn.button, a_btn.steps), ("middle", 5))
 
 
+    def test_move_accepts_float_and_from_shot_and_outputs_resolved_coords(self):
+        import contextlib, io, json
+        p = getattr(cli, "build" + "_parser")()
+        args = p.parse_args(["move", "12.5", "34.25", "--from-shot"])
+        self.assertEqual((args.x, args.y, args.from_shot), (12.5, 34.25, True))
+        self.assertFalse(p.parse_args(["move", "10", "20"]).from_shot)
+        class FakeNr:
+            def __init__(self): self.moved = None
+            def screen_point(self, x, y, fs): return (int(x * 2), int(y * 2)) if fs else (int(x), int(y))
+            def move(self, x, y): self.moved = (x, y); return True
+        nr = FakeNr(); args.json = True; buf = io.StringIO()
+        with contextlib.redirect_stdout(buf): cli.cmd_move(nr, args)
+        self.assertEqual(nr.moved, (25, 68))
+        self.assertEqual(json.loads(buf.getvalue()), {"ok": True, "x": 25, "y": 68})
+
+
 if __name__ == "__main__":
     unittest.main()
