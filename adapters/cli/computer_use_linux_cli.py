@@ -277,7 +277,8 @@ def cmd_scroll(nr, a) -> None:
 def cmd_drag(nr, a) -> None:
     x1, y1 = nr.screen_point(a.x1, a.y1, a.from_shot)
     x2, y2 = nr.screen_point(a.x2, a.y2, a.from_shot)
-    nr.drag(x1, y1, x2, y2)
+    btn = a.button or ("right" if a.right else "middle" if a.middle else "left")
+    nr.drag(x1, y1, x2, y2, button=btn, steps=a.steps)
     _out({"ok": True}, a.json, f"sürüklendi ({x1},{y1}) → ({x2},{y2})")
 
 
@@ -683,6 +684,10 @@ def build_parser() -> argparse.ArgumentParser:
     dr = sub.add_parser("drag", help="sürükle-bırak")
     for n in ("x1", "y1", "x2", "y2"):
         dr.add_argument(n, type=float)
+    dr.add_argument("--right", action="store_true", help="sağ düğme ile sürükle")
+    dr.add_argument("--middle", action="store_true", help="orta düğme ile sürükle")
+    dr.add_argument("--button", choices=("left", "right", "middle"), default=None, help="fare düğmesi")
+    dr.add_argument("--steps", type=int, default=12, help="ara adım sayısı (varsayılan 12)")
     dr.add_argument("--from-shot", action="store_true", help="koordinatlar son ekran görüntüsündeki piksel")
     _add_after(dr)
     dr.set_defaults(fn=cmd_drag)

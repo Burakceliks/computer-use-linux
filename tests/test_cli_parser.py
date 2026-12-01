@@ -48,6 +48,17 @@ class TestCliParser(unittest.TestCase):
                     p.parse_args([flag])
             self.assertEqual(cm.exception.code, 0)
             self.assertEqual(buf.getvalue().strip(), f"computer-use-linux {__version__}")
+    def test_drag_button_and_steps_options(self):
+        p = cli.build_parser()
+        a_def = p.parse_args(["drag", "1", "2", "3", "4"])
+        self.assertEqual((a_def.button, a_def.right, a_def.middle, a_def.steps), (None, False, False, 12))
+
+        a_custom = p.parse_args(["drag", "1", "2", "3", "4", "--right", "--steps", "20"])
+        self.assertTrue(a_custom.right)
+        self.assertEqual(a_custom.steps, 20)
+
+        a_btn = p.parse_args(["drag", "1", "2", "3", "4", "--button", "middle", "--steps", "5"])
+        self.assertEqual((a_btn.button, a_btn.steps), ("middle", 5))
 
 
 if __name__ == "__main__":
