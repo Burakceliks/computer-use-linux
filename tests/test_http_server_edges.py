@@ -39,6 +39,24 @@ class TestHttpServerEdges(unittest.TestCase):
             self.assertEqual(len(err_res["steps"]), 2)
 
 
+    def test_move_endpoint_translates_coords_and_requires_xy(self):
+        moved = []
+        fake_nr = mock.Mock()
+        fake_nr.screen_point.side_effect = lambda x, y, fs: (int(x * 2), int(y * 2)) if fs else (int(x), int(y))
+        fake_nr.move.side_effect = lambda x, y: (moved.append((x, y)) or True)
+
+        with mock.patch.object(server, "get_nr", return_value=fake_nr):
+            res = server._dispatch("move", {"x": 10, "y": 20, "from_screenshot": True})
+            self.assertEqual(res, {"ok": True, "at": [20, 40]})
+            self.assertEqual(moved[-1], (20, 40))
+
+            res2 = server._dispatch("move", {"x": 15, "y": 25, "from_screenshot": False})
+            self.assertEqual(res2, {"ok": True, "at": [15, 25]})
+            self.assertEqual(moved[-1], (15, 25))
+
+            with self.assertRaises(server.BadRequest):
+                server._dispatch("move", {"x": 10})
+
     def test_health_endpoint_includes_package_version(self):
         from computer_use_linux import __version__
         handler = object.__new__(server.Handler)
@@ -48,6 +66,7 @@ class TestHttpServerEdges(unittest.TestCase):
         handler.do_GET()
         self.assertEqual(sent["code"], 200)
         self.assertEqual(sent["obj"], {"ok": True, "version": __version__})
+
     def test_drag_forwards_button_and_steps_and_validates(self):
         calls = []
         fake_nr = mock.Mock()

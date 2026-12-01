@@ -266,6 +266,15 @@ def cul_cursor(x: Optional[float] = None, y: Optional[float] = None,
 
 @mcp.tool(structured_output=False)
 @_tool_errors
+def cul_move(x: float, y: float, from_screenshot: bool = True) -> bool:
+    """Move the real mouse pointer to (x, y) without clicking (hover menus, tooltips)."""
+    nr = _get_desktop()
+    sx, sy = nr.screen_point(x, y, from_screenshot)
+    return bool(nr.move(sx, sy))
+
+
+@mcp.tool(structured_output=False)
+@_tool_errors
 def cul_scroll(steps: int, x: Optional[float] = None, y: Optional[float] = None,
                      from_screenshot: bool = True, horizontal: int = 0) -> bool:
     """Scroll the mouse wheel: positive steps scroll down, negative up.
@@ -519,6 +528,7 @@ _BATCH_TOOLS = {
     "click": lambda **k: cul_click(**k),
     "click_text": lambda **k: cul_click_text(**k),
     "click_at": lambda **k: cul_click_at(**k),
+    "move": lambda **k: cul_move(**k),
     "set_text": lambda **k: cul_set_text(**k),
     "fill": lambda **k: cul_fill(**k),
     "key": lambda **k: cul_key(**k),
@@ -545,7 +555,7 @@ def cul_batch(steps: list[dict], after: bool = True) -> dict:
     steps: [{"tool": "click", "args": {"ref": "@s…:e4"}},
             {"tool": "type", "args": {"text": "7"}},
             {"tool": "key", "args": {"combo": "Return"}}]
-    tool is one of: click, click_text, click_at, set_text, fill, key, type,
+    tool is one of: click, click_text, click_at, move, set_text, fill, key, type,
     scroll, drag, window_action, wait, tree, find, terminal_send,
     terminal_read, run, send_keys, read_screen (args as in those tools).
     after=True (default) appends what changed on screen afterwards, so no
