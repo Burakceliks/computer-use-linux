@@ -8,9 +8,13 @@
   <a href="https://computeruselinux.vercel.app"><img src="https://img.shields.io/badge/site-computeruselinux.vercel.app-f2922b?style=flat-square" alt="Site"></a>
   <a href="https://github.com/m3lonxd/computer-use-linux/releases/latest"><img src="https://img.shields.io/github/v/release/m3lonxd/computer-use-linux?style=flat-square&color=50fa7b" alt="GitHub release"></a>
   <a href="https://github.com/m3lonxd/computer-use-linux/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/m3lonxd/computer-use-linux/ci.yml?branch=master&style=flat-square&label=tests" alt="Tests"></a>
+  <a href="https://github.com/m3lonxd/computer-use-linux/stargazers"><img src="https://img.shields.io/github/stars/m3lonxd/computer-use-linux?style=flat-square&color=f2922b" alt="GitHub stars"></a>
+  <a href="https://github.com/m3lonxd/computer-use-linux/releases/latest"><img src="https://img.shields.io/github/v/release/m3lonxd/computer-use-linux?style=flat-square&color=50fa7b" alt="GitHub release"></a>
+  <a href="https://github.com/m3lonxd/computer-use-linux/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/m3lonxd/computer-use-linux/ci.yml?branch=master&style=flat-square&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-b18cff?style=flat-square" alt="Platform: Linux, Windows, macOS">
   <img src="https://img.shields.io/badge/python-3.9%2B-6cb6ff?style=flat-square" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/interfaces-CLI%20%7C%20MCP%20%7C%20HTTP-8f8a7f?style=flat-square" alt="Interfaces: CLI, MCP, HTTP">
+  <img src="https://img.shields.io/badge/license-MIT-8f8a7f?style=flat-square" alt="License: MIT">
   <img src="https://img.shields.io/badge/license-MIT-8f8a7f?style=flat-square" alt="License: MIT">
 </p>
 
@@ -226,6 +230,16 @@ Tests that inject input run inside an **isolated** desktop launched by `tests/sa
 - Electron/Chromium apps only expose their accessibility tree when launched with `--force-renderer-accessibility`; `computer-use-linux launch <program>` adds the flag automatically. It cannot be enabled on an already-running app without restarting it. Firefox-based browsers publish their tree by default. Games and canvas apps use screenshots plus coordinate clicks.
 - v0.7's persistent KWin window watcher, single-command click + pointer restore in the Wayland input daemon, and daemon-side frame cropping have not yet been run on a physical KDE desktop (tested with a fake daemon); the watcher validates itself against a one-shot read and falls back to the legacy path if they diverge (`CUL_KWIN_WATCH=0` disables it). The background service defaults to off on macOS and Windows (`CUL_SERVICE=1` enables it).
 - The visible agent cursor on Linux requires X11/XWayland (invisible on pure Wayland without XWayland; clicking still works).
+
+## Contributing
+
+Contributions are welcome — bug fixes, new desktop/compositor backends, and real-hardware testing on Windows, macOS, and Linux desktops are the most useful right now.
+
+- New here? Start with a [`good first issue`](https://github.com/m3lonxd/computer-use-linux/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), or pick something from [`help wanted`](https://github.com/m3lonxd/computer-use-linux/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+- Please **star the repository** before claiming an issue or opening a pull request; external PRs are checked by `star-check`.
+- Setup, tests, and conventions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+
+If Computer Use Linux is useful to you, a star helps other people find it.
 
 ## More by m3lon
 

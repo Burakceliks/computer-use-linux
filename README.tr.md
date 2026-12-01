@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://computeruselinux.vercel.app"><img src="https://img.shields.io/badge/site-computeruselinux.vercel.app-f2922b?style=flat-square" alt="Site"></a>
+  <a href="https://github.com/m3lonxd/computer-use-linux/stargazers"><img src="https://img.shields.io/github/stars/m3lonxd/computer-use-linux?style=flat-square&color=f2922b" alt="GitHub stars"></a>
   <a href="https://github.com/m3lonxd/computer-use-linux/releases/latest"><img src="https://img.shields.io/github/v/release/m3lonxd/computer-use-linux?style=flat-square&color=50fa7b" alt="GitHub release"></a>
   <a href="https://github.com/m3lonxd/computer-use-linux/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/m3lonxd/computer-use-linux/ci.yml?branch=master&style=flat-square&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-b18cff?style=flat-square" alt="Platform: Linux, Windows, macOS">
@@ -295,6 +296,16 @@ erişilebilirlik okuması onaylar.
   ile kapatılır). Arka plan servisi macOS ve Windows'ta varsayılan kapalı
   (`CUL_SERVICE=1`).
 - Görünür ajan imleci Linux'ta X11/XWayland ister (XWayland'siz saf Wayland'de görünmez, tıklama yine çalışır).
+
+## Katkıda bulunma
+
+Katkılar memnuniyetle karşılanır. Şu an en faydalı olanlar: hata düzeltmeleri, yeni masaüstü/compositor arka uçları ve Windows, macOS ile farklı Linux masaüstlerinde gerçek donanım testleri.
+
+- Yeni misin? Bir [`good first issue`](https://github.com/m3lonxd/computer-use-linux/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) ile başla ya da [`help wanted`](https://github.com/m3lonxd/computer-use-linux/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) etiketlilerden birini seç.
+- Bir issue'yu üstlenmeden veya PR açmadan önce lütfen **depoya yıldız ver**; dış PR'lar `star-check` ile kontrol edilir.
+- Kurulum, testler ve kurallar: [CONTRIBUTING.md](CONTRIBUTING.md). Güvenlik bildirimleri: [SECURITY.md](SECURITY.md).
+
+Computer Use Linux işine yaradıysa bir yıldız, başkalarının da onu bulmasına yardım eder.
 
 ## m3lon'un diğer projeleri
 
