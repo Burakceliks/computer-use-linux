@@ -56,6 +56,7 @@ from __future__ import annotations
 import argparse
 import hmac
 import json
+import math
 import os
 import secrets
 import ssl
@@ -74,7 +75,7 @@ for cand in (os.path.join(_HERE, "..", "..", "core"),
 TOKEN = None
 ALLOW_ORIGINS: set[str] = set()
 _NR = None
-_LOCK = threading.Lock()                # çekirdek iş parçacığı güvenli değil: sırayla
+_LOCK = threading.RLock()                # çekirdek iş parçacığı güvenli değil: sırayla
 _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
 _AFTER_OK = {"click", "click_at", "click_text", "fill", "set_text", "key", "type",
              "window_action", "scroll", "drag", "batch"}
@@ -88,10 +89,38 @@ class BadRequest(Exception):
 
 def get_nr():
     global _NR
-    if _NR is None:
-        from computer_use_linux import ComputerUseLinux
-        _NR = ComputerUseLinux(long_lived=True)
-    return _NR
+    with _LOCK:
+        if _NR is None:
+            from computer_use_linux import ComputerUseLinux
+            _NR = ComputerUseLinux(long_lived=True)
+        return _NR
+
+
+def _finite_float(val, name: str) -> float:
+    """Reject bool and non-finite (NaN/Inf) floats with HTTP 400."""
+    if isinstance(val, bool):
+        raise BadRequest(f"{name} sayı olmalı (bool değil)")
+    try:
+        out = float(val)
+    except (TypeError, ValueError) as exc:
+        raise BadRequest(f"{name} geçersiz sayı: {val!r}") from exc
+    if not math.isfinite(out):
+        raise BadRequest(f"{name} sonlu bir sayı olmalı")
+    return out
+
+
+def _strict_int(val, name: str) -> int:
+    """Reject bool and non-integer/non-finite inputs with HTTP 400."""
+    if isinstance(val, bool):
+        raise BadRequest(f"{name} tam sayı olmalı (bool değil)")
+    if isinstance(val, int):
+        return val
+    if isinstance(val, str):
+        try:
+            return int(val)
+        except ValueError as exc:
+            raise BadRequest(f"{name} geçersiz tam sayı: {val!r}") from exc
+    raise BadRequest(f"{name} tam sayı olmalı")
 
 
 def _host_name(host: str) -> str:
@@ -160,7 +189,7 @@ def _dispatch(method: str, body: dict):
     if method == "wait":
         return nr.wait_for(element=body.get("element"), window_title=body.get("window_title"),
                            gone=body.get("gone"), window_ref=body.get("window_ref"),
-                           timeout=float(body.get("timeout", 10.0)))
+                           timeout=_finite_float(body.get("timeout", 10.0), "timeout"))
     if method == "caps":
         return nr.capabilities()
     if method == "observe":
@@ -182,7 +211,7 @@ def _dispatch(method: str, body: dict):
         argv = body.get("argv")
         if not isinstance(argv, list) or not argv or not all(isinstance(x, str) for x in argv):
             raise ValueError("launch: 'argv' boş olmayan metin listesi olmalı")
-        return nr.launch(argv, float(body.get("wait", 15.0)))
+        return nr.launch(argv, _finite_float(body.get("wait", 15.0), "wait"))
     if method == "tree":
         return {"tree": nr.tree(body.get("window_ref") or "",
                                 interactive=bool(body.get("interactive")),
@@ -207,20 +236,20 @@ def _dispatch(method: str, body: dict):
         if screen is None and not body.get("window_ref") and not region:
             screen = "active"
         return nr.screenshot(body.get("path"), window_ref=body.get("window_ref"),
-                             max_width=int(body.get("max_width",
-                                                    os.environ.get("CUL_SHOT_MAX_WIDTH", "1568"))),
+                             max_width=_strict_int(body.get("max_width",
+                                                    os.environ.get("CUL_SHOT_MAX_WIDTH", "1568")), "max_width"),
                              screen=screen,
-                             region=tuple(float(v) for v in region) if region else None).to_dict()
+                             region=tuple(_finite_float(v, "region") for v in region) if region else None).to_dict()
     if method == "window_action":
         return {"ok": nr.window_action(_need(body, "ref"), _need(body, "action"))}
     if method == "click_at":
-        x, y = nr.screen_point(float(_need(body, "x")), float(_need(body, "y")),
+        x, y = nr.screen_point(_finite_float(_need(body, "x"), "x"), _finite_float(_need(body, "y"), "y"),
                                bool(body.get("from_screenshot", FROM_SHOT_DEFAULT)))
         nr.click_at(x, y, button=body.get("button", "left"),
                     count=2 if body.get("double") else 1)
         return {"ok": True, "clicked": [x, y]}
     if method == "cursor":
-        x, y = nr.screen_point(float(_need(body, "x")), float(_need(body, "y")),
+        x, y = nr.screen_point(_finite_float(_need(body, "x"), "x"), _finite_float(_need(body, "y"), "y"),
                                bool(body.get("from_screenshot", FROM_SHOT_DEFAULT)))
         return {"ok": nr.cursor(x, y), "at": [x, y]}
     if method == "cursor_hide":
@@ -228,13 +257,13 @@ def _dispatch(method: str, body: dict):
     if method == "scroll":
         at = None
         if "x" in body and "y" in body:
-            at = nr.screen_point(float(body["x"]), float(body["y"]),
+            at = nr.screen_point(_finite_float(body["x"], "x"), _finite_float(body["y"], "y"),
                                  bool(body.get("from_screenshot", FROM_SHOT_DEFAULT)))
-        return {"ok": nr.scroll(int(body.get("steps", 1)), int(body.get("horizontal", 0)), at=at)}
+        return {"ok": nr.scroll(_strict_int(body.get("steps", 1), "steps"), _strict_int(body.get("horizontal", 0), "horizontal"), at=at)}
     if method == "drag":
         fs = bool(body.get("from_screenshot", FROM_SHOT_DEFAULT))
-        a = nr.screen_point(float(_need(body, "x1")), float(_need(body, "y1")), fs)
-        b = nr.screen_point(float(_need(body, "x2")), float(_need(body, "y2")), fs)
+        a = nr.screen_point(_finite_float(_need(body, "x1"), "x1"), _finite_float(_need(body, "y1"), "y1"), fs)
+        b = nr.screen_point(_finite_float(_need(body, "x2"), "x2"), _finite_float(_need(body, "y2"), "y2"), fs)
         btn = body.get("button", "left")
         if not isinstance(btn, str):
             raise ValueError(f"bilinmeyen fare düğmesi: {btn}")
@@ -245,13 +274,13 @@ def _dispatch(method: str, body: dict):
     if method == "terminals":
         return nr.terminals()
     if method == "terminal_read":
-        return {"screen": nr.terminal_read(_need(body, "ref"), int(body.get("history", 0)))}
+        return {"screen": nr.terminal_read(_need(body, "ref"), _strict_int(body.get("history", 0), "history"))}
     if method == "terminal_send":
         return {"ok": nr.terminal_send(_need(body, "ref"), body.get("text", ""),
                                        enter=bool(body.get("enter")), keys=body.get("keys"))}
     if method == "run":
         return nr.run(body.get("command", ""), body.get("session", "default"),
-                      float(body.get("timeout", 30.0))).to_dict()
+                      _finite_float(body.get("timeout", 30.0), "timeout")).to_dict()
     if method == "screen":
         return {"screen": nr.read_screen(body.get("session", "default"))}
     if method == "send_keys":
@@ -327,11 +356,12 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._send(500, {"error": str(e)})
         if path == "/screenshot.png":
-            shot = get_nr().last_screenshot()
-            if shot is None or not os.path.exists(shot.path):
-                return self._send(404, {"error": "önce POST /screenshot"})
-            with open(shot.path, "rb") as f:
-                data = f.read()
+            with _LOCK:
+                shot = get_nr().last_screenshot()
+                if shot is None or not os.path.exists(shot.path):
+                    return self._send(404, {"error": "önce POST /screenshot"})
+                with open(shot.path, "rb") as f:
+                    data = f.read()
             if not data.startswith(b"\x89PNG\r\n\x1a\n"):
                 # kayıt dosyası değiştirilmiş olabilir: PNG olmayan dosyayı asla sunma
                 return self._send(404, {"error": "son ekran görüntüsü PNG değil"})

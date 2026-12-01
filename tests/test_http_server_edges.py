@@ -67,5 +67,39 @@ class TestHttpServerEdges(unittest.TestCase):
                 server._dispatch("drag", {"x1": 1, "y1": 2, "x2": 3, "y2": 4, "steps": True})
 
 
+
+
+    def test_numeric_inputs_reject_bool_and_non_finite_with_bad_request(self):
+        fake_nr = mock.Mock()
+        fake_nr.screen_point.side_effect = lambda x, y, fs: (int(x), int(y))
+        with mock.patch.object(server, "get_nr", return_value=fake_nr):
+            for bad in (True, False, float("nan"), float("inf"), float("-inf")):
+                with self.assertRaises(server.BadRequest):
+                    server._dispatch("click_at", {"x": bad, "y": 10})
+                with self.assertRaises(server.BadRequest):
+                    server._dispatch("drag", {"x1": 0, "y1": 0, "x2": bad, "y2": 10})
+            for bad_int in (True, False, 1.5):
+                with self.assertRaises(server.BadRequest):
+                    server._dispatch("scroll", {"steps": bad_int})
+
+    def test_screenshot_png_acquires_lock(self):
+        fake_nr = mock.Mock()
+        fake_nr.last_screenshot.return_value = None
+        entered = []
+        class SpyLock:
+            def __enter__(self): entered.append(True)
+            def __exit__(self, *args): return False
+        handler = object.__new__(server.Handler)
+        handler.path = "/screenshot.png"
+        handler._browser_blocked = lambda: False
+        handler._authed = lambda: True
+        sent = {}
+        handler._send = lambda code, obj: sent.update(code=code, obj=obj)
+        with mock.patch.object(server, "_LOCK", SpyLock()), mock.patch.object(server, "get_nr", return_value=fake_nr):
+            handler.do_GET()
+        self.assertEqual(entered, [True])
+        self.assertEqual(sent["code"], 404)
+
+
 if __name__ == "__main__":
     unittest.main()
