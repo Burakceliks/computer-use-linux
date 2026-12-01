@@ -1,4 +1,6 @@
 import sys
+import contextlib
+import io
 import unittest
 from pathlib import Path
 
@@ -36,6 +38,16 @@ class TestCliParser(unittest.TestCase):
         self.assertEqual(cli._protect_dash_text(p, with_sep), with_sep)
 
 
+    def test_version_flag_outputs_package_version(self):
+        from computer_use_linux import __version__
+        p = cli.build_parser()
+        for flag in ("-V", "--version"):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                with self.assertRaises(SystemExit) as cm:
+                    p.parse_args([flag])
+            self.assertEqual(cm.exception.code, 0)
+            self.assertEqual(buf.getvalue().strip(), f"computer-use-linux {__version__}")
     def test_drag_button_and_steps_options(self):
         p = cli.build_parser()
         a_def = p.parse_args(["drag", "1", "2", "3", "4"])

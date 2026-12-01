@@ -79,7 +79,9 @@ def main() -> int:
     p, port, line = start("--token", TOKEN)
     try:
         check("sunucu açıldı", "http://127.0.0.1" in line, line.strip())
-        check("health token'sız açık", req(port, "GET", "/health") == (200, {"ok": True}))
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core"))
+        from computer_use_linux import __version__
+        check("health token'sız açık", req(port, "GET", "/health") == (200, {"ok": True, "version": __version__}))
         check("token'sız caps → 401", req(port, "GET", "/caps")[0] == 401)
         check("yanlış token → 401", req(port, "POST", "/windows", {}, token=TOKEN + "x")[0] == 401)
         check("kısa önek token → 401", req(port, "POST", "/windows", {}, token=TOKEN[:-1])[0] == 401)

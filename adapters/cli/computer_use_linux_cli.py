@@ -616,8 +616,10 @@ def _add_after(p: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from computer_use_linux import __version__
     p = argparse.ArgumentParser(prog="computer-use-linux", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("--json", action="store_true", help="makine-okunur çıktı")
     sub = p.add_subparsers(dest="cmd", required=True)
 
