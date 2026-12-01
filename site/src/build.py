@@ -23,6 +23,7 @@ için derlemede çalıştırılamaz; yeni bir koşudan sonra elle güncellenir.
 """
 from __future__ import annotations
 
+import datetime
 import functools
 import html
 import hashlib
@@ -170,7 +171,7 @@ def stats() -> dict[str, int]:
         "platforms": len(readme_matrix()[0]),
         "harnesses": len(harness_names()),
         "suites": len(re.findall(r'^run "', run_all, re.M)),
-        "sandbox_suites": len(re.findall(r'^run ".*tests/(?:sway_)?sandbox\.sh', run_all, re.M)),
+        "sandbox_suites": len(re.findall(r'^run ".*tests/(?:sway_|gnome_)?sandbox\.sh', run_all, re.M)),
         "py_lines": py_lines,
     }
     for k, v in st.items():
@@ -408,7 +409,7 @@ S = {
         "sh2": "X11 (XTEST, EWMH), Sway and Hyprland (their own IPC) behind the same commands; on Sway the mouse needs no extra package",
         "sh3": "Reading and typing into open Konsole tabs and tmux panes",
         "sh4": "{{mcp_tools}} MCP tools, {{cli_cmds}} CLI commands, an HTTP API and a text loop for models without tool calling",
-        "sh5": "Input tests in an isolated sandbox desktop, X11 in Xvfb, Sway on a headless compositor, Windows under Wine",
+        "sh5": "All {{suites}} test suites: 31 offline headless suites in CI (Python 3.11–3.13) plus isolated Wayland/KWin, Xvfb, headless Sway, headless GNOME, and Wine sandboxes",
         "sh6": "Windows: Win32 windows, Unicode input through SendInput, GDI screenshots, UI Automation, reading and typing into open consoles",
         "sh7": "macOS preview: Quartz input, CGWindowList windows, the accessibility tree, Terminal.app, iTerm2 and tmux",
         "sh8": "A pip package: <code>pip install .[all]</code> on Linux, Windows and macOS",
@@ -446,6 +447,7 @@ S = {
         "spd_measured": "Measured",
         "spd_cap": "Real output from a GTK test app on Xvfb; the first three numbers come from <code>computer-use-linux bench</code> and <code>CUL_TRACE=1</code> there. The last three were measured on a real KDE Plasma desktop with three monitors.",
         "sh15": "v0.7 speed: a background service for the CLI, a ref fast path, batches with <code>do</code> and <code>cul_batch</code>, <code>--after</code> change reports, <code>wait</code>, <code>click-text</code>, <code>fill</code>, <code>bench</code> and per-step timing",
+        "sh16": "Recent hardening &amp; controls: MCP session env auto-recovery (<code>mcp&gt;=2</code>) with graceful AT-SPI fallback, <code>drag</code> <code>--button</code>/<code>--steps</code> across CLI/HTTP/MCP, validated lease timeouts, cache invalidation on <code>click</code>/<code>scroll</code>, plus <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code> and Python 3.11–3.13 CI",
         "rm6_t": "Event-driven refresh.",
         "rm6_d": "Listen to accessibility change events so an unchanged window is not read at all, and measure v0.7 on a real KDE desktop.",
 
@@ -455,7 +457,7 @@ S = {
         "t_shell": "Shell", "t_text": "Text-only model",
         "p_shell": "Any harness that can run a command: Claude Code, Codex, Aider, opencode, a cron job. Give the agent the skill text and it knows the rest.",
         "p_shell_c": "# paste into your agent's instructions",
-        "p_mcp": "{{mcp_tools}} tools over stdio for Claude Code, Claude Desktop, Cursor and other MCP clients. Screenshots come back as images the model can look at; <code>cul_batch</code> runs several steps in one call.",
+        "p_mcp": "{{mcp_tools}} tools over stdio (<code>mcp&gt;=2</code>) for Claude Code, Claude Desktop, Cursor and other MCP clients. Automatically recovers desktop session environment variables (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>) for minimal-env clients with graceful AT-SPI fallback; screenshots return as images and <code>cul_batch</code> runs several steps in one call.",
         "p_http": "For agents on another machine. Listens on localhost by default and refuses any other address without a token.",
         "p_text": "For local models without tool calling. The model writes <code>computer-use-linux</code> lines; the loop runs them and feeds the output back until it writes <code>DONE</code>.",
         "p_text_goal": "Open the calculator, compute 7×8, read the result",
@@ -466,7 +468,7 @@ S = {
         "f2_t": "Gives your pointer back", "f2_d": "There is one pointer. A click borrows it and puts it back where it was.",
         "f3_t": "No root, no admin", "f3_d": "No <code>/dev/uinput</code>, no driver, no service running as another user. On Windows it runs as you; windows running as administrator stay out of reach unless Computer Use Linux is elevated too.",
         "f4_t": "Closed to the network", "f4_d": "The HTTP adapter will not listen beyond localhost without a token of at least 24 characters. The token can live in a file instead of the command line, and traffic can run over TLS. Requests from a browser are refused, so a web page cannot drive your desktop through localhost.",
-        "f5_t": "Tested where it can't hurt you", "f5_d": "Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display.",
+        "f5_t": "Tested where it can't hurt you", "f5_d": "Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display, plus 31 offline unit/logic suites run in headless CI on Python 3.11–3.13. Permission boundaries are documented in <code>SECURITY.md</code>.",
         "limits_h": "Limits",
         "l1": "Linux: KDE Plasma 6 on Wayland is tested on a real desktop, X11 on a real X server (Xvfb), Sway on a real headless compositor, GNOME Shell 48 on a real headless compositor, Hyprland with fake IPC. On GNOME the window list comes from AT-SPI only.",
         "l2": "Windows: tested on Wine 10, not yet on real Windows 10 or 11. Wine's UI Automation can't walk the control tree, so click by name is untested there. Windows running as administrator are reachable only when Computer Use Linux runs as administrator too (UIPI).",
@@ -483,7 +485,7 @@ S = {
         "s2_d": "Puts <code>computer-use-linux</code>, <code>computer-use-linux-mcp</code>, <code>computer-use-linux-http</code> and <code>computer-use-linux-agent</code> in <code>~/bin</code>, then lists anything missing.",
         "s3_t": "Grant access once",
         "s3_d": "Turns on the accessibility tree and, on Wayland, opens the desktop's remote-control dialog: tick <em>Allow restoring</em>, press <em>Share</em>. X11 asks nothing.",
-        "reqs": "Needs <code>python3-dbus</code> <code>python3-gi</code> <code>xdg-desktop-portal-kde</code> <code>pipewire</code> <code>wl-clipboard</code>. Optional: <code>tmux</code> <code>python3-pil</code> <code>python3-xlib</code> <code>gstreamer1.0-pipewire</code>, <code>pip install mcp</code>. Rather use pip? <code>pipx install --system-site-packages .</code> keeps the system's D-Bus and GObject bindings in view.",
+        "reqs": "Needs <code>python3-dbus</code> <code>python3-gi</code> <code>xdg-desktop-portal-kde</code> <code>pipewire</code> <code>wl-clipboard</code>. Optional: <code>tmux</code> <code>python3-pil</code> <code>python3-xlib</code> <code>gstreamer1.0-pipewire</code>, <code>pip install 'mcp&gt;=2'</code>. Rather use pip? <code>pipx install --system-site-packages .</code> keeps the system's D-Bus and GObject bindings in view.",
         "w2_t": "Install with pip",
         "w2_d": "Puts <code>computer-use-linux</code>, <code>computer-use-linux-mcp</code>, <code>computer-use-linux-http</code> and <code>computer-use-linux-agent</code> on your path. <code>comtypes</code>, for UI Automation, comes along.",
         "w3_t": "See what works",
@@ -498,6 +500,7 @@ S = {
         "cta_h": "Give your agent the desktop.",
         "cta_p": "Unpack, install, approve once. For questions about the project, a partnership or an investment, write to us.",
         "talk": "Talk to us", "foot_former": "Tux by Larry Ewing, drawn with The GIMP.", "foot_contact": "Contact",
+        "foot_security": "Security", "foot_contributing": "Contributing",
 
         "other_lang": "tr", "other_lang_label": "TR", "other_lang_name": "Türkçe", "other_lang_href": "/tr/",
         "home": "/", "path": "/", "media": "media/", "lang": "en", "og_locale": "en_US",
@@ -697,7 +700,7 @@ S = {
         "sh2": "Aynı komutların arkasında X11 (XTEST, EWMH), Sway ve Hyprland (kendi IPC'leri); Sway'de fare için ek paket gerekmez",
         "sh3": "Açık Konsole sekmelerini ve tmux bölmelerini okuma ve onlara yazma",
         "sh4": "{{mcp_tools}} MCP aracı, {{cli_cmds}} CLI komutu, bir HTTP API ve tool calling'i olmayan modeller için metin döngüsü",
-        "sh5": "Yalıtılmış bir sandbox masaüstünde girdi testleri; X11 Xvfb'de, Sway ekransız bir compositor'da, Windows Wine altında",
+        "sh5": "Toplam {{suites}} test paketi: CI'da Python 3.11–3.13 üzerinde 31 çevrimdışı başsız paket artı yalıtılmış Wayland/KWin, Xvfb, başsız Sway, başsız GNOME ve Wine sandbox'ları",
         "sh6": "Windows: Win32 pencereleri, SendInput ile Unicode girdi, GDI ekran görüntüsü, UI Automation, açık konsolları okuma ve onlara yazma",
         "sh7": "macOS önizlemesi: Quartz girdisi, CGWindowList pencereleri, erişilebilirlik ağacı, Terminal.app, iTerm2 ve tmux",
         "sh8": "Bir pip paketi: Linux'ta, Windows'ta ve macOS'ta <code>pip install .[all]</code>",
@@ -735,6 +738,7 @@ S = {
         "spd_measured": "Ölçülen",
         "spd_cap": "Xvfb'de bir GTK test uygulamasının gerçek çıktısı; ilk üç değer orada <code>computer-use-linux bench</code> ve <code>CUL_TRACE=1</code> ile ölçüldü. Son üçü üç monitörlü gerçek bir KDE Plasma masaüstünde ölçüldü.",
         "sh15": "v0.7 hız: CLI için arka plan servisi, ref hızlı yolu, <code>do</code> ve <code>cul_batch</code> ile toplu adımlar, <code>--after</code> değişiklik raporu, <code>wait</code>, <code>click-text</code>, <code>fill</code>, <code>bench</code> ve adım adım süre",
+        "sh16": "Son iyileştirmeler ve yönetişim: MCP oturum ortamı kurtarma (<code>mcp&gt;=2</code>) ve AT-SPI yoksa güvenli düşüş, CLI/HTTP/MCP genelinde <code>drag</code> <code>--button</code>/<code>--steps</code>, doğrulanmış kira zaman aşımları, <code>click</code>/<code>scroll</code> önbellek temizliği, <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code> ve Python 3.11–3.13 CI",
         "rm6_t": "Olay güdümlü yenileme.",
         "rm6_d": "Erişilebilirlik değişiklik olaylarını dinleyip değişmemiş pencereyi hiç okumamak; v0.7'yi gerçek KDE masaüstünde ölçmek.",
 
@@ -744,7 +748,7 @@ S = {
         "t_shell": "Kabuk", "t_text": "Yalnız metin modeli",
         "p_shell": "Komut çalıştırabilen her harness: Claude Code, Codex, Aider, opencode, bir cron işi. Ajana skill metnini ver, gerisini bilir.",
         "p_shell_c": "# ajanının talimatlarına yapıştır",
-        "p_mcp": "Claude Code, Claude Desktop, Cursor ve diğer MCP istemcileri için stdio üzerinden {{mcp_tools}} araç. Ekran görüntüleri, modelin bakabildiği görsel olarak döner; <code>cul_batch</code> birden çok adımı tek çağrıda yapar.",
+        "p_mcp": "Claude Code, Claude Desktop, Cursor ve diğer MCP istemcileri için stdio üzerinden {{mcp_tools}} araç (<code>mcp&gt;=2</code>). Minimal ortamlı istemcilerde masaüstü ortam değişkenlerini (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>) otomatik kurtarır ve AT-SPI yoksa güvenli biçimde düşer; ekran görüntüleri görsel olarak döner, <code>cul_batch</code> birden çok adımı tek çağrıda yapar.",
         "p_http": "Başka makinedeki ajanlar için. Varsayılan olarak yalnızca localhost'u dinler; başka bir adrese token olmadan açılmayı reddeder.",
         "p_text": "Tool calling'i olmayan yerel modeller için. Model <code>computer-use-linux</code> satırları yazar; döngü onları çalıştırır ve çıktıyı geri besler, ta ki model <code>DONE</code> yazana dek.",
         "p_text_goal": "Hesap makinesini aç, 7×8 hesapla, sonucu oku",
@@ -755,7 +759,7 @@ S = {
         "f2_t": "İmlecini geri verir", "f2_d": "Ekranda tek imleç vardır. Tık onu ödünç alır ve eski yerine geri koyar.",
         "f3_t": "Root yok, yönetici yok", "f3_d": "<code>/dev/uinput</code> yok, sürücü yok, başka kullanıcı olarak çalışan servis yok. Windows'ta sizin hesabınızla çalışır; yönetici olarak çalışan pencerelere ancak Computer Use Linux da yönetici olarak çalışırsa ulaşır.",
         "f4_t": "Ağa kapalı", "f4_d": "HTTP adaptörü en az 24 karakterlik bir token olmadan localhost dışını dinlemez. Token komut satırı yerine bir dosyada durabilir, trafik TLS üzerinden akabilir. Tarayıcıdan gelen istekler reddedilir; bir web sayfası localhost üzerinden masaüstünüzü süremez.",
-        "f5_t": "Zarar veremeyeceği yerde test edilir", "f5_d": "Girdi testleri, kendi D-Bus'ı, sanal KWin'i, kendi portalı ve PipeWire'ı olan atılabilir bir masaüstünde koşar. X11 Xvfb'de, Windows ekransız bir görüntüde ayrı bir Wine prefix'inde çalışır.",
+        "f5_t": "Zarar veremeyeceği yerde test edilir", "f5_d": "Girdi testleri, kendi D-Bus'ı, sanal KWin'i, kendi portalı ve PipeWire'ı olan atılabilir bir masaüstünde koşar. X11 Xvfb'de, Windows ekransız bir görüntüde ayrı bir Wine prefix'inde çalışır; ayrıca 31 çevrimdışı birim/mantık paketi Python 3.11–3.13 üzerinde başsız CI'da koşar. Yetki sınırları <code>SECURITY.md</code> içinde belgelenmiştir.",
         "limits_h": "Sınırlar",
         "l1": "Linux: KDE Plasma 6 Wayland gerçek masaüstünde, X11 gerçek bir X sunucusunda (Xvfb), Sway gerçek bir ekransız compositor'da, GNOME Shell 48 gerçek bir ekransız compositor'da, Hyprland sahte IPC ile test edildi. GNOME'da pencere listesi yalnızca AT-SPI'den gelir.",
         "l2": "Windows: Wine 10 üzerinde test edildi; gerçek Windows 10/11'de doğrulanmadı. Wine'ın UI Automation'ı denetim ağacını gezemediği için isimle tıklama Wine'da sınanamadı. Yönetici olarak çalışan pencerelere yalnızca yönetici olarak çalışan Computer Use Linux ulaşır (UIPI).",
@@ -772,7 +776,7 @@ S = {
         "s2_d": "<code>computer-use-linux</code>, <code>computer-use-linux-mcp</code>, <code>computer-use-linux-http</code> ve <code>computer-use-linux-agent</code> komutlarını <code>~/bin</code> altına koyar, eksik paketleri listeler.",
         "s3_t": "Erişimi bir kez ver",
         "s3_d": "Erişilebilirlik ağacını açar; Wayland'de masaüstünün uzaktan kontrol penceresini getirir: <em>Allow restoring</em> işaretle, <em>Share</em>'e bas. X11 bir şey sormaz.",
-        "reqs": "Gerekli: <code>python3-dbus</code> <code>python3-gi</code> <code>xdg-desktop-portal-kde</code> <code>pipewire</code> <code>wl-clipboard</code>. İsteğe bağlı: <code>tmux</code> <code>python3-pil</code> <code>python3-xlib</code> <code>gstreamer1.0-pipewire</code>, <code>pip install mcp</code>. pip ile kurmak isterseniz: <code>pipx install --system-site-packages .</code> sistemdeki D-Bus ve GObject paketlerini görünür tutar.",
+        "reqs": "Gerekli: <code>python3-dbus</code> <code>python3-gi</code> <code>xdg-desktop-portal-kde</code> <code>pipewire</code> <code>wl-clipboard</code>. İsteğe bağlı: <code>tmux</code> <code>python3-pil</code> <code>python3-xlib</code> <code>gstreamer1.0-pipewire</code>, <code>pip install 'mcp&gt;=2'</code>. pip ile kurmak isterseniz: <code>pipx install --system-site-packages .</code> sistemdeki D-Bus ve GObject paketlerini görünür tutar.",
         "w2_t": "pip ile kur",
         "w2_d": "<code>computer-use-linux</code>, <code>computer-use-linux-mcp</code>, <code>computer-use-linux-http</code> ve <code>computer-use-linux-agent</code> komutlarını kurar. UI Automation için <code>comtypes</code> da birlikte gelir.",
         "w3_t": "Neyin çalıştığına bak",
@@ -787,6 +791,7 @@ S = {
         "cta_h": "Ajanına masaüstünü ver.",
         "cta_p": "Aç, kur, bir kez onayla. Proje, iş birliği ya da yatırım hakkında sorularınız için bize yazın.",
         "talk": "Bizimle konuşun", "foot_former": "Tux: Larry Ewing, The GIMP ile çizildi.", "foot_contact": "İletişim",
+        "foot_security": "Güvenlik", "foot_contributing": "Katkı",
 
         "other_lang": "en", "other_lang_label": "EN", "other_lang_name": "English", "other_lang_href": "/",
         "home": "/tr/", "path": "/tr/", "media": "../media/", "lang": "tr", "og_locale": "tr_TR",
@@ -796,7 +801,7 @@ S = {
 # Değeri HTML içeren anahtarlar (geri kalanı kaçışlanır)
 RAW = {"reach_note", "r_shot_n", "watch_p1", "p_text", "f1_d", "f3_d", "s2_d", "s3_d", "reqs",
        "pa3_b", "arch_p", "sh8", "sh9", "lad4_d", "pixels_p", "l5", "w2_d", "reqs_win", "m2_d", "m3_d", "reqs_mac",
-       "spd1_d", "spd3_d", "spd_cap", "sh15", "p_mcp", "spd5_d", "spd6_d", "r_par_n"}
+       "spd1_d", "spd3_d", "spd_cap", "sh15", "sh16", "f5_d", "p_mcp", "spd5_d", "spd6_d", "r_par_n"}
 # Derlemede üretilen, HTML içeren değerler
 GENERATED_RAW = {"replay_json", "h1_html", "marquee_html", "arch_svg_h", "arch_svg_v", "plat_matrix", "jsonld"}
 
@@ -1076,13 +1081,14 @@ def main() -> int:
         print(f"yazıldı: {os.path.relpath(path, ROOT)}")
     with open(os.path.join(SITE, "robots.txt"), "w", encoding="utf-8") as f:
         f.write("User-agent: *\nAllow: /\n\nSitemap: https://computeruselinux.vercel.app/sitemap.xml\n")
+    today = datetime.date.today().isoformat()
     with open(os.path.join(SITE, "sitemap.xml"), "w", encoding="utf-8") as f:
-        f.write('''<?xml version="1.0" encoding="UTF-8"?>
+        f.write(f'''<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://computeruselinux.vercel.app/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>{today}</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://computeruselinux.vercel.app/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://computeruselinux.vercel.app/tr/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://computeruselinux.vercel.app/"/>
@@ -1091,7 +1097,7 @@ def main() -> int:
   </url>
   <url>
     <loc>https://computeruselinux.vercel.app/tr/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>{today}</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://computeruselinux.vercel.app/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://computeruselinux.vercel.app/tr/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://computeruselinux.vercel.app/"/>
@@ -1108,16 +1114,20 @@ def main() -> int:
 - Website (EN): https://computeruselinux.vercel.app/
 - Website (TR): https://computeruselinux.vercel.app/tr/
 - Repository: {REPO_URL}
+- Security: {REPO_URL}/blob/master/SECURITY.md
+- Contributing: {REPO_URL}/blob/master/CONTRIBUTING.md (repository star required before claiming issues or opening external PRs)
 - License: MIT
 - Author: m3lon (m3lonxd) — https://github.com/m3lonxd · https://www.youtube.com/@m3lonxd
 
 ## Core Capabilities
-- {st['mcp_tools']} MCP tools (`cul_batch`, `cul://windows`, `cul://terminals`, `cul://tree/{{ref}}`) over stdio, {st['cli_cmds']} CLI commands, authenticated HTTP adapter, and shell skill prompt.
-- Identity-proof accessibility snapshot refs (`@sid:eN`) via AT-SPI (Linux), UI Automation (Windows), and AX (macOS preview), with 3 ms fast-path lookup and `STALE_REF` / `AMBIGUOUS_TARGET` safety checks.
+- {st['mcp_tools']} MCP tools (`cul_batch`, `cul://windows`, `cul://terminals`, `cul://tree/{{ref}}`) over stdio (`mcp>=2` with automatic desktop session env recovery and graceful AT-SPI fallback), {st['cli_cmds']} CLI commands, authenticated HTTP adapter, and shell skill prompt.
+- Identity-proof accessibility snapshot refs (`@sid:eN`) via AT-SPI (Linux), UI Automation (Windows), and AX (macOS preview), with 3 ms fast-path lookup and `STALE_REF` / `AMBIGUOUS_TARGET` safety checks, plus cache invalidation after `click` / `scroll`.
+- `drag` supports configurable `button` (`left` / `right` / `middle`) and `steps` across CLI, HTTP, and MCP adapters.
 - ~0.1 s per-monitor PipeWire screenshots (`--region`, `--screen`) with `--from-shot` coordinate mapping when apps publish no UI tree.
 - Batched execution (`do ... --after`) returning `+` / `-` / `~` UI diffs to reduce model turns.
 - Read and write directly to open terminals (Konsole D-Bus, tmux, Windows consoles, Terminal.app, iTerm2).
-- Parallel `--agent NAME` mode with per-agent daemons, distinct visible cursors, and serialized input leasing.
+- Parallel `--agent NAME` mode with per-agent daemons, distinct visible cursors, and validated serialized input leasing (`CUL_LEASE_TIMEOUT`).
+- Verified across {st['suites']} test suites (31 offline headless CI suites on Python 3.11–3.13 + isolated Wayland/KWin, X11/Xvfb, headless Sway, headless GNOME, and Wine sandboxes) spanning {st['py_lines']} lines of Python.
 
 ## Platforms & Compositors
 - Linux: KDE Plasma 6 (Wayland RemoteDesktop/ScreenCast portal + KWin), GNOME Shell 48, Sway, Hyprland, X11 (XTEST, EWMH)

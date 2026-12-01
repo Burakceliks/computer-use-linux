@@ -117,7 +117,7 @@
             <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
               <span>Download</span>
-              <span class="btn-meta">v0.7.0 · zip · 344 KB</span>
+              <span class="btn-meta">v0.7.0 · zip · 403 KB</span>
             </a>
             <a class="btn btn-ghost" href="#replay" data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>
@@ -683,8 +683,8 @@ bash-5.2$</code></pre>
       <div class="stat" data-reveal><dt>ways to plug in: shell, MCP, HTTP, text loop</dt><dd data-count="4">4</dd></div>
       <div class="stat" data-reveal><dt>desktop surfaces it reaches</dt><dd data-count="10">10</dd></div>
       <div class="stat" data-reveal><dt>harness setups documented</dt><dd data-count="11">11</dd></div>
-      <div class="stat" data-reveal><dt>test suites, 4 of them in a throwaway desktop</dt><dd data-count="24">24</dd></div>
-      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="15559">15,559</dd></div>
+      <div class="stat" data-reveal><dt>test suites, 5 of them in a throwaway desktop</dt><dd data-count="40">40</dd></div>
+      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="15684">15,684</dd></div>
       <div class="stat stat-zero" data-reveal><dt>root or admin rights needed</dt><dd data-count="0">0</dd></div>
     </dl>
   </div>
@@ -743,8 +743,9 @@ bash-5.2$</code></pre>
           <li data-reveal>A visible agent cursor on Linux, Windows and macOS that never touches your mouse, from every adapter: MCP, HTTP, CLI</li>
           <li data-reveal>Faster on Linux: screenshots from the live PipeWire stream, one stream per monitor (0.1 s instead of 1.6 s), clicks that never wait on the cursor animation</li>
           <li data-reveal>v0.7 speed: a background service for the CLI, a ref fast path, batches with <code>do</code> and <code>cul_batch</code>, <code>--after</code> change reports, <code>wait</code>, <code>click-text</code>, <code>fill</code>, <code>bench</code> and per-step timing</li>
+          <li data-reveal>Recent hardening &amp; controls: MCP session env auto-recovery (<code>mcp&gt;=2</code>) with graceful AT-SPI fallback, <code>drag</code> <code>--button</code>/<code>--steps</code> across CLI/HTTP/MCP, validated lease timeouts, cache invalidation on <code>click</code>/<code>scroll</code>, plus <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code> and Python 3.11–3.13 CI</li>
           <li data-reveal>A pip package: <code>pip install .[all]</code> on Linux, Windows and macOS</li>
-          <li data-reveal>Input tests in an isolated sandbox desktop, X11 in Xvfb, Sway on a headless compositor, Windows under Wine</li>
+          <li data-reveal>All 40 test suites: 31 offline headless suites in CI (Python 3.11–3.13) plus isolated Wayland/KWin, Xvfb, headless Sway, headless GNOME, and Wine sandboxes</li>
         </ul>
       </div>
       <div class="track-col" data-reveal>
@@ -781,7 +782,7 @@ bash-5.2$</code></pre>
 computer-use-linux observe --json</code></pre>
       </div>
       <div class="panel" role="tabpanel" id="p-mcp" aria-labelledby="tab-mcp" tabindex="0" hidden>
-        <p>32 tools over stdio for Claude Code, Claude Desktop, Cursor and other MCP clients. Screenshots come back as images the model can look at; <code>cul_batch</code> runs several steps in one call.</p>
+        <p>32 tools over stdio (<code>mcp&gt;=2</code>) for Claude Code, Claude Desktop, Cursor and other MCP clients. Automatically recovers desktop session environment variables (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>) for minimal-env clients with graceful AT-SPI fallback; screenshots return as images and <code>cul_batch</code> runs several steps in one call.</p>
 <pre><code>claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp</code></pre>
       </div>
       <div class="panel" role="tabpanel" id="p-http" aria-labelledby="tab-http" tabindex="0" hidden>
@@ -811,7 +812,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
       <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-pointer"/></svg>Gives your pointer back</dt><dd>There is one pointer. A click borrows it and puts it back where it was.</dd></div>
       <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>No root, no admin</dt><dd>No <code>/dev/uinput</code>, no driver, no service running as another user. On Windows it runs as you; windows running as administrator stay out of reach unless Computer Use Linux is elevated too.</dd></div>
       <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>Closed to the network</dt><dd>The HTTP adapter will not listen beyond localhost without a token of at least 24 characters. The token can live in a file instead of the command line, and traffic can run over TLS. Requests from a browser are refused, so a web page cannot drive your desktop through localhost.</dd></div>
-      <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg>Tested where it can&#x27;t hurt you</dt><dd>Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display.</dd></div>
+      <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg>Tested where it can&#x27;t hurt you</dt><dd>Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display, plus 31 offline unit/logic suites run in headless CI on Python 3.11–3.13. Permission boundaries are documented in <code>SECURITY.md</code>.</dd></div>
     </dl>
     <div class="limits" data-reveal>
       <h3>Limits</h3>
@@ -847,7 +848,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>Download and unpack</h3>
             <div class="copyline"><code id="cmd-l1">unzip computer-use-linux.zip &amp;&amp; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-l1" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (344 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (288 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (403 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (330 KB)</p>
           </li>
           <li>
             <h3>Install the commands</h3>
@@ -860,7 +861,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
             <p>Turns on the accessibility tree and, on Wayland, opens the desktop's remote-control dialog: tick <em>Allow restoring</em>, press <em>Share</em>. X11 asks nothing.</p>
           </li>
         </ol>
-        <p class="reqs">Needs <code>python3-dbus</code> <code>python3-gi</code> <code>xdg-desktop-portal-kde</code> <code>pipewire</code> <code>wl-clipboard</code>. Optional: <code>tmux</code> <code>python3-pil</code> <code>python3-xlib</code> <code>gstreamer1.0-pipewire</code>, <code>pip install mcp</code>. Rather use pip? <code>pipx install --system-site-packages .</code> keeps the system's D-Bus and GObject bindings in view.</p>
+        <p class="reqs">Needs <code>python3-dbus</code> <code>python3-gi</code> <code>xdg-desktop-portal-kde</code> <code>pipewire</code> <code>wl-clipboard</code>. Optional: <code>tmux</code> <code>python3-pil</code> <code>python3-xlib</code> <code>gstreamer1.0-pipewire</code>, <code>pip install 'mcp&gt;=2'</code>. Rather use pip? <code>pipx install --system-site-packages .</code> keeps the system's D-Bus and GObject bindings in view.</p>
       </div>
       <div class="panel os-panel" role="tabpanel" id="p-windows" aria-labelledby="tab-windows" tabindex="0">
         <h3 class="os-h">Windows</h3>
@@ -868,7 +869,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>Download and unpack</h3>
             <div class="copyline"><code id="cmd-w1">Expand-Archive computer-use-linux.zip -DestinationPath .; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-w1" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (344 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (403 KB)</p>
           </li>
           <li>
             <h3>Install with pip</h3>
@@ -889,7 +890,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>Download and unpack</h3>
             <div class="copyline"><code id="cmd-m1">unzip computer-use-linux.zip &amp;&amp; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-m1" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (344 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (288 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (403 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (330 KB)</p>
           </li>
           <li>
             <h3>Install with pip</h3>
@@ -920,7 +921,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             <span>Download</span>
-            <span class="btn-meta">v0.7.0 · zip · 344 KB</span>
+            <span class="btn-meta">v0.7.0 · zip · 403 KB</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/m3lonxd/computer-use-linux/issues" rel="noopener" data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-launch"/></svg>
@@ -931,7 +932,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <code id="cmd-cta" data-typeline>./install.sh &amp;&amp; computer-use-linux setup</code>
           <button class="copy" type="button" data-copy="#cmd-cta" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button>
         </div>
-        <p class="meta"><a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (288 KB) · MIT · Linux · Windows · macOS (preview) · Python 3.9+</p>
+        <p class="meta"><a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (330 KB) · MIT · Linux · Windows · macOS (preview) · Python 3.9+</p>
       </div>
     </div>
   </div>
@@ -949,6 +950,8 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
     <a href="#install">Install</a>
     <a href="/download/computer-use-linux.zip" download>Download</a>
     <a href="https://github.com/m3lonxd/computer-use-linux" rel="noopener">GitHub</a>
+    <a href="https://github.com/m3lonxd/computer-use-linux/blob/master/SECURITY.md" rel="noopener">Security</a>
+    <a href="https://github.com/m3lonxd/computer-use-linux/blob/master/CONTRIBUTING.md" rel="noopener">Contributing</a>
     <span class="foot-former">Tux by Larry Ewing, drawn with The GIMP.</span>
     <span class="foot-contact">Contact: <a href="https://github.com/m3lonxd/computer-use-linux/issues" rel="noopener">GitHub Issues</a></span>
     <a href="/tr/" hreflang="tr" data-lang="tr" class="lang-foot" lang="tr">Türkçe</a>
