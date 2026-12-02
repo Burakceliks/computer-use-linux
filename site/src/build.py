@@ -1028,12 +1028,20 @@ def render(lang: str, st: dict[str, int]) -> str:
             "author": {"@id": person_id},
         },
     ]
-    ld_json = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\/")
+    ld_json = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
     vals["jsonld"] = f'<script type="application/ld+json">{ld_json}</script>'
     # Önbellek kırıcı: varlığın içeriği değişince adres değişir, tarayıcı eskiyi tutmaz.
     for key, name in (("css_hash", "site.css"), ("js_hash", "site.js")):
         with open(os.path.join(SITE, "assets", name), "rb") as fh:
             vals[key] = hashlib.sha256(fh.read()).hexdigest()[:10]
+    # Sahne kare dizisi tek sürümle adreslenir (tüm karelerin özeti): kareler JS'te
+    # "<dizin>NNNN.webp?v=<özet>" olarak istenir, poster de aynı adresi kullanır (çift indirme yok).
+    seq_dir = os.path.join(SITE, "media", "story-seq", lang)
+    seq_h = hashlib.sha256()
+    for name in sorted(os.listdir(seq_dir)):
+        with open(os.path.join(seq_dir, name), "rb") as fh:
+            seq_h.update(name.encode() + fh.read())
+    vals["seq_v"] = seq_h.hexdigest()[:10]
 
     def sub(m: re.Match) -> str:
         key = m.group(1)
