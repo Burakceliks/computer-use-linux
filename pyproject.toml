@@ -8,6 +8,7 @@ version = "0.8.0"
 description = "Desktop vision and control for AI agents: windows, real mouse/keyboard, accessibility tree, and open terminals"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "m3lonxd" }]
 requires-python = ">=3.9"
 keywords = [
