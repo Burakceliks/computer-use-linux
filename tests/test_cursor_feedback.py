@@ -75,7 +75,7 @@ def make(gui, sent, available=True, send_error=False, missing=0):
     return nr
 
 
-FULL = ["SHOW", "MOVE 120 210 0.08"]   # tık halkası yok: CLICK gönderilmez
+FULL = ["SHOW", "MOVE 120 210 0.3"]   # tık halkası yok: CLICK gönderilmez; 300 ms süzülme
 
 for name in ("click", "focus"):
     gui, sent = FakeGui(), []
@@ -167,8 +167,8 @@ for waited, want in ((0.0, 2), (1.0, 4)):   # _live + _screen_bounds içindeki _
     check(f"kira {'beklendi' if waited else 'beklenmedi'}: çözüm sayısı {want}",
           lives.count("r") == want and "click" in gui.calls, str(lives))
 
-check("tek bağlantı; hiçbir yanıt beklenmez (tık imleci beklemez)",
-      waits and all(w == 0 for w in waits), str(waits))
+check("tek bağlantı; tık imleç hedefe varınca yapılır (SHOW + MOVE yanıtı beklenir)",
+      waits and all(w == 2 for w in waits), str(waits))
 
 gui, sent = FakeGui(), []
 nr = make(gui, sent, missing=1)

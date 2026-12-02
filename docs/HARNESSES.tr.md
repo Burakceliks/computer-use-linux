@@ -80,7 +80,8 @@ durur. Böylece **tool-calling desteği olmayan modeller bile ajan olur.**
 | `CUL_SERVICE_IDLE` | servis bu kadar sn boşta kalınca kapanır (varsayılan 300; `--agent` ile adlı ajanlarda 120) |
 | `CUL_STRICT` | `1`: ref hızlı yolunu kapat, her eylemde tüm ağacı oku (ikiz öğe denetimi) |
 | `CUL_TRACE` | `1`: her adımın süresi stderr'e |
-| `CUL_CURSOR_MS` | ajan imlecinin süzülme süresi (varsayılan 80; tık beklemez) |
+| `CUL_CURSOR_MS` | ajan imlecinin süzülme süresi (varsayılan 300; tık imleç varınca atılır) |
+| `CUL_CURSOR_THEME` | ajan imleci görünümü: boş = temanın oku ajan rengine boyalı, `1` = boyasız tema, `0` = yerleşik ok |
 | `CUL_SETTLE` | `--after` öncesi arayüzün durulma beklemesi, sn (varsayılan 0.15) |
 | `CUL_TREE_NODES` / `CUL_TREE_MS` | ağaç okuma bütçesi (varsayılan 5000 düğüm / 10000 ms) |
 | `CUL_KWIN_WATCH` | `0`: uzun ömürlü süreçte KWin kalıcı izleyicisini kapat |

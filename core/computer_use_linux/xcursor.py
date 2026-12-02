@@ -53,18 +53,28 @@ class XAgentCursor(AgentCursorBase):
         self._gc = None
         self._painted: list[tuple[int, int, int, int, int]] = []  # bu karede çizilenler
         self._spans = arrow_spans()
-        # Kullanıcının imleç temasından ok (SVG → Xcursor); yoksa yerleşik ok.
-        # Tema imleci 32 bit ARGB pencereyle yumuşak kenarlı çizilir.
-        # Paralel ajanda (CUL_AGENT): ajanın Material Bibata teması; o da yoksa
-        # ajan renginde yerleşik ok (kullanıcının teması herkeste aynı olurdu).
+        # Kullanıcının imleç temasından ok (SVG → Xcursor), ajan rengine boyalı:
+        # boyasız tema oku gerçek fareyle aynı görünür, izleyen ayırt edemez
+        # (CUL_CURSOR_THEME=1 ile boyasız; =0 ile yerleşik ok). Tema imleci
+        # 32 bit ARGB pencereyle yumuşak kenarlı çizilir. Paralel ajanda
+        # (CUL_AGENT): ajanın Material Bibata teması; o da yoksa ajan renginde
+        # yerleşik ok (kullanıcının teması herkeste aynı olurdu).
         try:
             from . import agent_cursor as _ac
         except ImportError:                      # dosya yoluyla çalıştırıldı
             from computer_use_linux import agent_cursor as _ac
         agent = bool(os.environ.get("CUL_AGENT", "").strip())
-        use_theme = (os.environ.get("CUL_CURSOR_THEME", "1") != "0"
-                     and (not agent or _ac.AGENT_THEME))
+        mode = _ac.cursor_theme_mode()
+        use_theme = mode != "0" and (not agent or _ac.AGENT_THEME)
         self.theme = theme_cursor(_ac.AGENT_THEME if agent else None) if use_theme else None
+        if self.theme is not None and not agent and mode == "tint":
+            self.theme = _ac.tint_cursor(self.theme)
+        if self.theme is None and agent and mode != "0":
+            # Ajanın renkli Bibata teması kurulu değil: kullanıcının temasının
+            # okunu ajan rengine boya (köşeli yerleşik oktan daha düzgün).
+            base = theme_cursor(None)
+            if base is not None:
+                self.theme = _ac.tint_cursor(base, _ac.COLOR)
         self.box = BOX
         self._argb_visual = None
         if self.theme is not None:

@@ -65,11 +65,13 @@ def _count(root: Element) -> int:
 
 
 def cursor_seconds() -> float:
-    """Ajan imlecinin hedefe süzülme süresi (CUL_CURSOR_MS, varsayılan 80)."""
+    """Ajan imlecinin hedefe süzülme süresi (CUL_CURSOR_MS, varsayılan 300).
+    İzleyen göz takip edebilsin diye yumuşak süzülür; eylem imleç hedefe
+    varınca yapılır. Hızlı kip için küçük bir değer (ör. 60) verilebilir."""
     try:
-        ms = float(os.environ.get("CUL_CURSOR_MS", "80"))
+        ms = float(os.environ.get("CUL_CURSOR_MS", "300"))
     except ValueError:
-        ms = 80.0
+        ms = 300.0
     return max(0.001, ms / 1000)
 
 
@@ -888,10 +890,10 @@ class ComputerUseLinux:
             return None  # imleci geri koymak isteğe bağlı; konum bilinmiyorsa atla
 
     def _agent_cursor(self, x: int, y: int) -> None:
-        """Görsel geri bildirim: ajan imleci hedefe gider. BEKLENMEZ — komutlar
-        gönderilir, gerçek eylem hemen yapılır (imleç ~80 ms süzülür). Daemon
-        yoksa arka planda başlatılır ve bu komutları kendisi çalıştırır; hata
-        yutulur çünkü eylemin kendisi imlece bağlı değildir."""
+        """Görsel geri bildirim: ajan imleci hedefe yumuşakça süzülür ve eylem
+        imleç VARINCA yapılır (izleyen tıkın nereye gittiğini görsün). Daemon
+        yoksa arka planda başlatılır ve bu komutları kendisi çalıştırır (ilk
+        eylem beklemez); hata yutulur çünkü eylemin kendisi imlece bağlı değildir."""
         if os.environ.get("CUL_CURSOR", "1") == "0":
             return
         if not self._m("ptr-ok", lambda: self.pointer_available()[0]):
@@ -904,7 +906,8 @@ class ComputerUseLinux:
         from . import agent_cursor as ac
         with trace.span("imleç"):
             try:
-                ac.batch(cmds, wait=0)
+                # MOVE yanıtı hareket bitince gelir: 2 yanıt beklemek = imleç vardı.
+                ac.batch(cmds, wait=2, timeout=cursor_seconds() + 1.0)
             except (OSError, ValueError, KeyError):   # daemon yok: başlat, komutları o çalıştırsın
                 try:
                     ac.spawn_daemon(self._cursor_display(), cmds)

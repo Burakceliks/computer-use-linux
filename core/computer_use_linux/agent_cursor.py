@@ -44,7 +44,7 @@ import time
 from typing import Optional
 
 BOX = 56                       # pencere kenarı (px) — ok sığsın
-IDLE_SEC = 3.0                 # son komuttan bu kadar sonra imleç gizlenir
+IDLE_SEC = 6.0                 # son komuttan bu kadar sonra imleç gizlenir
 LINGER_SEC = 900.0             # gizli daemon bu kadar boşta kalırsa kapanır (yeniden başlatma maliyeti yok)
 HOT = 16                       # okun ucunun pencere içindeki yeri (x = y); hedef nokta
 COLOR = (0x6e, 0xe7, 0xa8)     # yerleşik ok dolgusu #6ee7a8
@@ -143,6 +143,57 @@ def arrow_spans(poly=ARROW) -> tuple[list[tuple[int, int, int]], list[tuple[int,
                     x += 1
         return out
     return spans(edge), spans(fill)
+
+
+def tint_cursor(img, rgb=None):
+    """Tema/sistem okunu ajan rengine boya: açık dolgu renk alır, koyu kenar
+    koyu kalır, yumuşak kenarlar korunur. Kullanıcının kendi okuyla aynı
+    görünen ajan imleci gerçek fareden ayırt edilemiyordu.
+
+    img.argb ön-çarpılmış BGRA; dönen CursorImage da öyle."""
+    r, g, b = rgb or COLOR
+    er, eg, eb = EDGE
+    src = img.argb
+    out = bytearray(len(src))
+    lums = {}
+    for i in range(0, len(src), 4):
+        a = src[i + 3]
+        if a == 0:
+            continue
+        # ön-çarpımı kaldır, parlaklığı (0..1) bul
+        sb, sg, sr = (src[i] * 255 + a // 2) // a, (src[i + 1] * 255 + a // 2) // a, \
+            (src[i + 2] * 255 + a // 2) // a
+        lums[i] = min(255, (sr * 299 + sg * 587 + sb * 114) // 1000) / 255
+    # Dolgu, opak piksellerin çoğunluğudur: Breeze'de siyah dolgu + beyaz kenar,
+    # Adwaita/Breeze Light'ta tersi. Dolgu hep ajan rengi, kenar hep koyu olsun.
+    solid = [v for i, v in lums.items() if src[i + 3] == 255] or list(lums.values())
+    lo, hi = (min(solid), max(solid)) if solid else (0.0, 1.0)
+    span = hi - lo if hi - lo > 0.05 else 1.0
+    mid = sum(solid) / len(solid) if solid else 0.5
+    dark_fill = (mid - lo) / span < 0.5     # dolgu temanın koyu tonuna yakın
+    for i, lum in lums.items():
+        a = src[i + 3]
+        # temanın kendi koyu..açık aralığına göre 0..1 (koyu gri dolgu da tam renk alsın)
+        lum = min(1.0, max(0.0, (lum - lo) / span))
+        if dark_fill:
+            lum = 1.0 - lum
+        nr = er + (r - er) * lum
+        ng = eg + (g - eg) * lum
+        nb = eb + (b - eb) * lum
+        out[i] = int(nb * a / 255 + 0.5)
+        out[i + 1] = int(ng * a / 255 + 0.5)
+        out[i + 2] = int(nr * a / 255 + 0.5)
+        out[i + 3] = a
+    return type(img)(img.w, img.h, img.hot_x, img.hot_y, bytes(out),
+                     f"{img.source} (ajan rengine boyandı)")
+
+
+def cursor_theme_mode() -> str:
+    """İmleç görünümü (CUL_CURSOR_THEME): "tint" (varsayılan: temanın oku,
+    ajan rengine boyalı), "1" (temanın oku olduğu gibi — gerçek fareyle aynı
+    görünür), "0" (yerleşik renkli ok)."""
+    v = os.environ.get("CUL_CURSOR_THEME", "").strip().lower()
+    return v if v in ("0", "1") else "tint"
 
 
 def builtin_arrow():

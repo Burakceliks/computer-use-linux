@@ -80,7 +80,8 @@ plain); the wrapper runs the first command, feeds the result back to the model, 
 | `CUL_SERVICE_IDLE` | Idle timeout in seconds before daemon exits (default 300; 120 for named `--agent` instances) |
 | `CUL_STRICT` | `1`: disable ref fast path, read the full tree on every action (duplicate element check) |
 | `CUL_TRACE` | `1`: print per-step timings to stderr |
-| `CUL_CURSOR_MS` | Agent cursor glide duration in ms (default 80; does not block clicks) |
+| `CUL_CURSOR_MS` | Agent cursor glide duration in ms (default 300; the click fires when the cursor lands) |
+| `CUL_CURSOR_THEME` | Agent cursor look: unset = your theme's arrow tinted in the agent colour, `1` = untinted theme, `0` = built-in arrow |
 | `CUL_SETTLE` | UI settle delay before `--after` in seconds (default 0.15) |
 | `CUL_TREE_NODES` / `CUL_TREE_MS` | Tree read budget (default 5000 nodes / 10000 ms) |
 | `CUL_KWIN_WATCH` | `0`: disable KWin persistent watcher in long-lived processes |

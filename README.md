@@ -56,7 +56,7 @@ $ computer-use-linux type "Hello world — ğüşıöç"
 | **Launch Electron/Chromium with accessibility on** — `computer-use-linux launch` | flag + environment | flag | flag |
 | **Open terminals** — read and type into another agent, ssh session, or build | Konsole D-Bus, tmux, kitty, wezterm, screen | console buffer (AttachConsole) | Terminal.app, iTerm2, tmux |
 | **Its own terminal** — run a command and read output | tmux / PTY | cmd.exe | tmux / PTY |
-| **Visible agent cursor** — see where the agent acts; never touches your mouse or blocks clicks | X11/XWayland window · your cursor theme | layered window · system arrow | NSWindow · system arrow |
+| **Visible agent cursor** — see where the agent acts; never touches your mouse or blocks clicks | X11/XWayland window · your theme, tinted | layered window · system arrow, tinted | NSWindow · system arrow |
 | **Screenshots** — ~0.1 s; active monitor, single window, or region (`--screen`, `--region`); click by image coordinates | PipeWire stream (one per monitor) · spectacle · grim · Xlib | GDI | screencapture |
 | **Parallel agents** — `--agent NAME`: each agent gets its own daemon, cursor color, and screenshot state | Material Bibata cursors · own daemon | layered window | NSWindow |
 
@@ -81,7 +81,7 @@ Every CLI call used to spawn a new Python process, open a fresh D-Bus/AT-SPI con
 
 - **Background service** (default on Linux): the first `computer-use-linux` call starts a daemon, and subsequent calls talk to the warm service — cutting per-call process overhead in half. The service reloads automatically when code changes and shuts down after 10 min idle. Control it with `computer-use-linux service status|stop`, or disable with `CUL_SERVICE=0`.
 - **Ref fast path:** before clicking, only the target node and its ancestors along the stored path are inspected; if identity proof holds, the rest of the tree is skipped (18 ms → 3 ms in the GTK test app). Falls back to a full scan if needed. Set `CUL_STRICT=1` to force a full scan on every action.
-- **Cursor does not block clicks:** the agent cursor glides for ~80 ms (`CUL_CURSOR_MS`) while the real click fires immediately; if the cursor daemon is not running, it starts in the background.
+- **A cursor you can follow:** the agent cursor glides to its target in ~300 ms and the click fires when it lands (`CUL_CURSOR_MS`; use e.g. 60 for a fast mode). It uses your cursor theme's arrow tinted in the agent's colour, so it never looks like your own mouse (`CUL_CURSOR_THEME=1` for the untinted theme, `0` for the built-in arrow). If the cursor daemon is not running, it starts in the background.
 - **Fewer model turns:**
 
 ```console
@@ -110,7 +110,7 @@ $ computer-use-linux --agent writer type "text" --window win:{a41f…}
 
 Each agent name gets its own background service: one agent blocking in `wait`/`do` does not stall another (4.75 s on a shared service vs 0.2 s across separate agents). Each agent renders its own cursor process in a distinct color — Material Bibata variants when installed (Sunset, Sky Blue, Pink Rose…), skipping the user's own theme. `--from-shot` resolves coordinates against that agent's own latest screenshot. `type`/`key --window` raises the window and types inside a single lease so another agent cannot steal focus mid-sequence.
 
-These two ideas were adapted from [agent-desktop](https://github.com/vercel-labs/agent-desktop) (Apache-2.0) and rewritten in Python for Computer Use Linux. Additional Linux compositor backends (`niri`, `labwc`, `i3`, bundled GNOME Shell extension), open terminal drivers (`kitty`, `wezterm`, `screen` + `/proc` TTY enrichment), AT-SPI safety/readback hardening, tree spilling & search, screenshot cursor hiding & JPEG/size bounds, and background input channels (virtual tablet pen/touchscreen, CDP DevTools, Hyprland `send_key_state`) were adapted from [`agent-sh/computer-use-linux`](https://github.com/agent-sh/computer-use-linux) (MIT).
+These two ideas were adapted from [agent-desktop](https://github.com/vercel-labs/agent-desktop) (Apache-2.0) and rewritten in Python for Computer Use Linux. Additional Linux compositor backends (`niri`, `labwc`, `i3`, bundled GNOME Shell extension), open terminal drivers (`kitty`, `wezterm`, `screen` + `/proc` TTY enrichment), AT-SPI safety/readback hardening, tree spilling & search, screenshot cursor hiding & JPEG/size bounds, and background input channels (virtual tablet pen/touchscreen, CDP DevTools, Hyprland `send_key_state`) were adapted from [`agent-sh/computer-use-linux`](https://github.com/agent-sh/computer-use-linux) (MIT). Their license texts are in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
 
 No root or admin required. On Wayland, the desktop prompts **once** for mouse and keyboard access; on macOS, Accessibility and Screen Recording permissions are granted once. Windows and X11 require no extra prompts.
 
