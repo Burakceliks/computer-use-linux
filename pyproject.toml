@@ -25,18 +25,18 @@ classifiers = [
     "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
 ]
-
-[project.urls]
-Homepage = "https://computeruselinux.vercel.app"
-Repository = "https://github.com/m3lonxd/computer-use-linux"
-Issues = "https://github.com/m3lonxd/computer-use-linux/issues"
-Changelog = "https://github.com/m3lonxd/computer-use-linux/releases"
 dependencies = [
     # Linux X11: XTEST giriş, EWMH pencereler, ajan imleci
     "python-xlib>=0.33; sys_platform == 'linux'",
     # Windows: UI Automation öğe ağacı
     "comtypes>=1.4; sys_platform == 'win32'",
 ]
+
+[project.urls]
+Homepage = "https://computeruselinux.vercel.app"
+Repository = "https://github.com/m3lonxd/computer-use-linux"
+Issues = "https://github.com/m3lonxd/computer-use-linux/issues"
+Changelog = "https://github.com/m3lonxd/computer-use-linux/releases"
 
 [project.optional-dependencies]
 # ekran görüntüsünü pencereye kırpma / küçültme
