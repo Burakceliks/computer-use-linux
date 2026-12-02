@@ -117,7 +117,7 @@
             <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
               <span>Download</span>
-              <span class="btn-meta">v0.8.0 · zip · 403 KB</span>
+              <span class="btn-meta">v0.8.0 · zip · 463 KB</span>
             </a>
             <a class="btn btn-ghost" href="#replay" data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>
@@ -678,13 +678,13 @@ bash-5.2$</code></pre>
       <p>Counted from the v0.8.0 source every time this page is built. No estimates, no projections.</p>
     </div>
     <dl class="stats" data-stagger>
-      <div class="stat" data-reveal><dt>MCP tools</dt><dd data-count="35">35</dd></div>
+      <div class="stat" data-reveal><dt>MCP tools</dt><dd data-count="36">36</dd></div>
       <div class="stat" data-reveal><dt>CLI commands</dt><dd data-count="37">37</dd></div>
       <div class="stat" data-reveal><dt>ways to plug in: shell, MCP, HTTP, text loop</dt><dd data-count="4">4</dd></div>
       <div class="stat" data-reveal><dt>desktop surfaces it reaches</dt><dd data-count="10">10</dd></div>
       <div class="stat" data-reveal><dt>harness setups documented</dt><dd data-count="11">11</dd></div>
       <div class="stat" data-reveal><dt>test suites, 5 of them in a throwaway desktop</dt><dd data-count="45">45</dd></div>
-      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="19046">19,046</dd></div>
+      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="19097">19,097</dd></div>
       <div class="stat stat-zero" data-reveal><dt>root or admin rights needed</dt><dd data-count="0">0</dd></div>
     </dl>
   </div>
@@ -733,7 +733,7 @@ bash-5.2$</code></pre>
           <li data-reveal>KDE Plasma: every window through KWin scripting, mouse and keyboard through the RemoteDesktop portal, approved once</li>
           <li data-reveal>X11 (XTEST, EWMH), Sway and Hyprland (their own IPC) behind the same commands; on Sway the mouse needs no extra package</li>
           <li data-reveal>Reading and typing into open Konsole tabs and tmux panes</li>
-          <li data-reveal>35 MCP tools, 37 CLI commands, an HTTP API and a text loop for models without tool calling</li>
+          <li data-reveal>36 MCP tools, 37 CLI commands, an HTTP API and a text loop for models without tool calling</li>
           <li data-reveal>Windows: Win32 windows, Unicode input through SendInput, GDI screenshots, UI Automation, reading and typing into open consoles</li>
           <li data-reveal>macOS preview: Quartz input, CGWindowList windows, the accessibility tree, Terminal.app, iTerm2 and tmux</li>
           <li data-reveal>Electron and Chromium apps by name: <code>computer-use-linux launch vesktop</code> starts them with their tree switched on</li>
@@ -782,7 +782,7 @@ bash-5.2$</code></pre>
 computer-use-linux observe --json</code></pre>
       </div>
       <div class="panel" role="tabpanel" id="p-mcp" aria-labelledby="tab-mcp" tabindex="0" hidden>
-        <p>35 tools over stdio (<code>mcp&gt;=2</code>) for Claude Code, Claude Desktop, Cursor and other MCP clients. Automatically recovers desktop session environment variables (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>) for minimal-env clients with graceful AT-SPI fallback; screenshots return as images and <code>cul_batch</code> runs several steps in one call.</p>
+        <p>36 tools over stdio (<code>mcp&gt;=2</code>) for Claude Code, Claude Desktop, Cursor and other MCP clients. Automatically recovers desktop session environment variables (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>) for minimal-env clients with graceful AT-SPI fallback; screenshots return as images and <code>cul_batch</code> runs several steps in one call.</p>
 <pre><code>claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp</code></pre>
       </div>
       <div class="panel" role="tabpanel" id="p-http" aria-labelledby="tab-http" tabindex="0" hidden>
@@ -848,7 +848,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>Download and unpack</h3>
             <div class="copyline"><code id="cmd-l1">unzip computer-use-linux.zip &amp;&amp; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-l1" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (403 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (330 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (463 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (382 KB)</p>
           </li>
           <li>
             <h3>Install the commands</h3>
@@ -869,7 +869,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>Download and unpack</h3>
             <div class="copyline"><code id="cmd-w1">Expand-Archive computer-use-linux.zip -DestinationPath .; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-w1" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (403 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (463 KB)</p>
           </li>
           <li>
             <h3>Install with pip</h3>
@@ -890,7 +890,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>Download and unpack</h3>
             <div class="copyline"><code id="cmd-m1">unzip computer-use-linux.zip &amp;&amp; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-m1" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (403 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (330 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (463 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (382 KB)</p>
           </li>
           <li>
             <h3>Install with pip</h3>
@@ -921,7 +921,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             <span>Download</span>
-            <span class="btn-meta">v0.8.0 · zip · 403 KB</span>
+            <span class="btn-meta">v0.8.0 · zip · 463 KB</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/m3lonxd/computer-use-linux/issues" rel="noopener" data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-launch"/></svg>
@@ -932,7 +932,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <code id="cmd-cta" data-typeline>./install.sh &amp;&amp; computer-use-linux setup</code>
           <button class="copy" type="button" data-copy="#cmd-cta" data-done="Copied"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Copy</span></button>
         </div>
-        <p class="meta"><a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (330 KB) · MIT · Linux · Windows · macOS (preview) · Python 3.9+</p>
+        <p class="meta"><a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (382 KB) · MIT · Linux · Windows · macOS (preview) · Python 3.9+</p>
       </div>
     </div>
   </div>

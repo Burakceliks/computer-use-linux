@@ -11,7 +11,7 @@
 - Author: m3lon (m3lonxd) — https://github.com/m3lonxd · https://www.youtube.com/@m3lonxd
 
 ## Core Capabilities
-- 35 MCP tools (`ToolAnnotations`, `cul_batch`, `cul_tree_page`, `cul_window_move`, `cul_window_resize`, `cul://windows`, `cul://terminals`, `cul://tree/{ref}`) over stdio (`mcp>=2` with automatic desktop session env recovery and graceful AT-SPI fallback), 37 CLI commands, authenticated HTTP adapter, `.claude-plugin` manifest, and shell skill prompt.
+- 36 MCP tools (`ToolAnnotations`, `cul_batch`, `cul_tree_page`, `cul_window_move`, `cul_window_resize`, `cul://windows`, `cul://terminals`, `cul://tree/{ref}`) over stdio (`mcp>=2` with automatic desktop session env recovery and graceful AT-SPI fallback), 37 CLI commands, authenticated HTTP adapter, `.claude-plugin` manifest, and shell skill prompt.
 - Identity-proof accessibility snapshot refs (`@sid:eN`) via AT-SPI (Linux), UI Automation (Windows), and AX (macOS preview), with 3 ms fast-path lookup, `STALE_REF` / `AMBIGUOUS_TARGET` safety checks, password masking, readback verification, tree spilling/pagination, and cache invalidation after `click` / `scroll`.
 - Background input channels (`delivery="background"`): KDE/GNOME virtual tablet pen/touchscreen without stealing the user's pointer, CDP DevTools, and Hyprland `send_key_state`.
 - `drag` supports configurable `button` (`left` / `right` / `middle`) and `steps` across CLI, HTTP, and MCP adapters.
@@ -19,7 +19,7 @@
 - Batched execution (`do ... --after`) returning `+` / `-` / `~` UI diffs to reduce model turns.
 - Read and write directly to open terminals (Konsole D-Bus, tmux, kitty, wezterm, GNU screen with `/proc` TTY enrichment, Windows consoles, Terminal.app, iTerm2).
 - Parallel `--agent NAME` mode with per-agent daemons, distinct visible cursors, and validated serialized input leasing (`CUL_LEASE_TIMEOUT`).
-- Verified across 45 test suites (36 offline headless CI suites on Python 3.11–3.13 + isolated Wayland/KWin, X11/Xvfb, headless Sway, headless GNOME, and Wine sandboxes) spanning 19046 lines of Python.
+- Verified across 45 test suites (36 offline headless CI suites on Python 3.11–3.13 + isolated Wayland/KWin, X11/Xvfb, headless Sway, headless GNOME, and Wine sandboxes) spanning 19097 lines of Python.
 
 ## Platforms & Compositors
 - Linux: KDE Plasma 6 (Wayland RemoteDesktop/ScreenCast portal + KWin), GNOME Shell 48 (bundled Shell extension + AT-SPI), Sway, Hyprland, i3, niri, labwc, X11 (XTEST, EWMH)

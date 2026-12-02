@@ -117,7 +117,7 @@
             <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
               <span>İndir</span>
-              <span class="btn-meta">v0.8.0 · zip · 403 KB</span>
+              <span class="btn-meta">v0.8.0 · zip · 463 KB</span>
             </a>
             <a class="btn btn-ghost" href="#replay" data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>
@@ -678,13 +678,13 @@ bash-5.2$</code></pre>
       <p>Bu sayfa her üretildiğinde v0.8.0 kaynak kodundan sayılır. Tahmin yok, öngörü yok.</p>
     </div>
     <dl class="stats" data-stagger>
-      <div class="stat" data-reveal><dt>MCP aracı</dt><dd data-count="35">35</dd></div>
+      <div class="stat" data-reveal><dt>MCP aracı</dt><dd data-count="36">36</dd></div>
       <div class="stat" data-reveal><dt>CLI komutu</dt><dd data-count="37">37</dd></div>
       <div class="stat" data-reveal><dt>bağlanma yolu: kabuk, MCP, HTTP, metin döngüsü</dt><dd data-count="4">4</dd></div>
       <div class="stat" data-reveal><dt>ulaştığı masaüstü yüzeyi</dt><dd data-count="10">10</dd></div>
       <div class="stat" data-reveal><dt>kurulumu belgelenmiş harness</dt><dd data-count="11">11</dd></div>
       <div class="stat" data-reveal><dt>test paketi; 5 tanesi atılabilir bir masaüstünde</dt><dd data-count="45">45</dd></div>
-      <div class="stat stat-wide" data-reveal><dt>satır Python, çekirdek ve adaptörler</dt><dd data-count="19046">19.046</dd></div>
+      <div class="stat stat-wide" data-reveal><dt>satır Python, çekirdek ve adaptörler</dt><dd data-count="19097">19.097</dd></div>
       <div class="stat stat-zero" data-reveal><dt>gereken root ya da yönetici yetkisi</dt><dd data-count="0">0</dd></div>
     </dl>
   </div>
@@ -733,7 +733,7 @@ bash-5.2$</code></pre>
           <li data-reveal>KDE Plasma: KWin betikleriyle her pencere, bir kez onaylanan RemoteDesktop portalı üzerinden fare ve klavye</li>
           <li data-reveal>Aynı komutların arkasında X11 (XTEST, EWMH), Sway ve Hyprland (kendi IPC&#x27;leri); Sway&#x27;de fare için ek paket gerekmez</li>
           <li data-reveal>Açık Konsole sekmelerini ve tmux bölmelerini okuma ve onlara yazma</li>
-          <li data-reveal>35 MCP aracı, 37 CLI komutu, bir HTTP API ve tool calling&#x27;i olmayan modeller için metin döngüsü</li>
+          <li data-reveal>36 MCP aracı, 37 CLI komutu, bir HTTP API ve tool calling&#x27;i olmayan modeller için metin döngüsü</li>
           <li data-reveal>Windows: Win32 pencereleri, SendInput ile Unicode girdi, GDI ekran görüntüsü, UI Automation, açık konsolları okuma ve onlara yazma</li>
           <li data-reveal>macOS önizlemesi: Quartz girdisi, CGWindowList pencereleri, erişilebilirlik ağacı, Terminal.app, iTerm2 ve tmux</li>
           <li data-reveal>Electron ve Chromium uygulamaları adıyla: <code>computer-use-linux launch vesktop</code> onları ağaçları açık başlatır</li>
@@ -782,7 +782,7 @@ bash-5.2$</code></pre>
 computer-use-linux observe --json</code></pre>
       </div>
       <div class="panel" role="tabpanel" id="p-mcp" aria-labelledby="tab-mcp" tabindex="0" hidden>
-        <p>Claude Code, Claude Desktop, Cursor ve diğer MCP istemcileri için stdio üzerinden 35 araç (<code>mcp&gt;=2</code>). Minimal ortamlı istemcilerde masaüstü ortam değişkenlerini (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>) otomatik kurtarır ve AT-SPI yoksa güvenli biçimde düşer; ekran görüntüleri görsel olarak döner, <code>cul_batch</code> birden çok adımı tek çağrıda yapar.</p>
+        <p>Claude Code, Claude Desktop, Cursor ve diğer MCP istemcileri için stdio üzerinden 36 araç (<code>mcp&gt;=2</code>). Minimal ortamlı istemcilerde masaüstü ortam değişkenlerini (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>) otomatik kurtarır ve AT-SPI yoksa güvenli biçimde düşer; ekran görüntüleri görsel olarak döner, <code>cul_batch</code> birden çok adımı tek çağrıda yapar.</p>
 <pre><code>claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp</code></pre>
       </div>
       <div class="panel" role="tabpanel" id="p-http" aria-labelledby="tab-http" tabindex="0" hidden>
@@ -848,7 +848,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>İndir ve aç</h3>
             <div class="copyline"><code id="cmd-l1">unzip computer-use-linux.zip &amp;&amp; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-l1" data-done="Kopyalandı"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Kopyala</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (403 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (330 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (463 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (382 KB)</p>
           </li>
           <li>
             <h3>Komutları kur</h3>
@@ -869,7 +869,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>İndir ve aç</h3>
             <div class="copyline"><code id="cmd-w1">Expand-Archive computer-use-linux.zip -DestinationPath .; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-w1" data-done="Kopyalandı"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Kopyala</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (403 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (463 KB)</p>
           </li>
           <li>
             <h3>pip ile kur</h3>
@@ -890,7 +890,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <li>
             <h3>İndir ve aç</h3>
             <div class="copyline"><code id="cmd-m1">unzip computer-use-linux.zip &amp;&amp; cd computer-use-linux</code><button class="copy" type="button" data-copy="#cmd-m1" data-done="Kopyalandı"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Kopyala</span></button></div>
-            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (403 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (330 KB)</p>
+            <p><a href="/download/computer-use-linux.zip" download>computer-use-linux.zip</a> (463 KB) · <a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (382 KB)</p>
           </li>
           <li>
             <h3>pip ile kur</h3>
@@ -921,7 +921,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             <span>İndir</span>
-            <span class="btn-meta">v0.8.0 · zip · 403 KB</span>
+            <span class="btn-meta">v0.8.0 · zip · 463 KB</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/m3lonxd/computer-use-linux/issues" rel="noopener" data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-launch"/></svg>
@@ -932,7 +932,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <code id="cmd-cta" data-typeline>./install.sh &amp;&amp; computer-use-linux setup</code>
           <button class="copy" type="button" data-copy="#cmd-cta" data-done="Kopyalandı"><span class="copy-ico" aria-hidden="true"><svg class="ico i1"><use href="#i-copy"/></svg><svg class="ico i2"><use href="#i-check"/></svg></span><span data-label>Kopyala</span></button>
         </div>
-        <p class="meta"><a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (330 KB) · MIT · Linux · Windows · macOS (önizleme) · Python 3.9+</p>
+        <p class="meta"><a href="/download/computer-use-linux.tar.gz" download>computer-use-linux.tar.gz</a> (382 KB) · MIT · Linux · Windows · macOS (önizleme) · Python 3.9+</p>
       </div>
     </div>
   </div>
