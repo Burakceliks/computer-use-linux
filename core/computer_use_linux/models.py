@@ -76,6 +76,7 @@ class Element:
     depth: int = 0
     children: list["Element"] = field(default_factory=list)
     truncated: bool = False       # kökte: düğüm/süre bütçesi aşıldı, ağaç eksik
+    secret: bool = False          # parola alanı vb.: değeri okunmaz/gösterilmez
 
     def to_dict(self, with_children: bool = True) -> dict[str, Any]:
         d = {
@@ -83,7 +84,7 @@ class Element:
             "role": self.role.value,
             "name": self.name,
         }
-        if self.value:
+        if self.value and not self.secret:
             d["value"] = self.value
         if self.actions:
             d["actions"] = self.actions
@@ -93,6 +94,8 @@ class Element:
             d["focused"] = True
         if not self.enabled:
             d["enabled"] = False
+        if self.secret:
+            d["secret"] = True
         if with_children and self.children:
             d["children"] = [c.to_dict(True) for c in self.children]
         return d
@@ -105,33 +108,43 @@ class Element:
                 and set(self.actions) <= {"click", "focus"})
 
     def render(self, indent: int = 0, max_name: int = 60,
-               refs: Optional[dict[str, str]] = None, interactive: bool = False) -> str:
+               refs: Optional[dict[str, str]] = None, interactive: bool = False,
+               detail: str = "compact") -> str:
         """LLM dostu metin satırı: `  [button] Kaydet  <click>  ref=@s7k2m9qx:e4`
         İsimsiz kaplar yazılmaz, çocukları bir üst girintiye çıkar; tıklanabilir
         öğeler ref'iyle yazılır ki model ayrıca `find` çağırmadan tıklayabilsin.
         refs: arka uç ref'i → anlık görüntü ref'i (verilirse yalnızca bunlar
-        ref'li yazılır). interactive: ref'i olmayan dalları buda."""
-        return "\n".join(self._lines(indent, max_name, refs, interactive, root=True))
+        ref'li yazılır). interactive: ref'i olmayan dalları buda.
+        detail: 'minimal' | 'compact' (varsayılan) | 'full'.
+        """
+        if detail not in ("minimal", "compact", "full"):
+            raise ValueError(f"geçersiz ağaç ayrıntı düzeyi: {detail!r}")
+        return "\n".join(self._lines(indent, max_name, refs, interactive, root=True, detail=detail))
 
     def _has_ref(self, refs: dict[str, str]) -> bool:
         return self.ref in refs or any(c._has_ref(refs) for c in self.children)
 
     def _lines(self, indent: int, max_name: int, refs: Optional[dict[str, str]] = None,
-               interactive: bool = False, root: bool = False) -> list[str]:
+               interactive: bool = False, root: bool = False, detail: str = "compact") -> list[str]:
         if interactive and refs is not None and not root and not self._has_ref(refs):
             return []
         if not root and self.is_wrapper() and (refs is None or self.ref not in refs):
             out: list[str] = []
             for c in self.children:
-                out.extend(c._lines(indent, max_name, refs, interactive))
+                out.extend(c._lines(indent, max_name, refs, interactive, detail=detail))
             return out
         pad = "  " * indent
         nm = self.name[:max_name].replace("\n", " ")
         extra = ""
-        if self.actions:
+        if detail != "minimal" and self.actions:
             extra = f"  <{','.join(self.actions)}>"
-        if self.value:
-            extra += f"  = {self.value[:40]!r}"
+        if self.value and not self.secret:
+            if detail != "minimal" or self.value.strip() != self.name.strip():
+                extra += f"  = {self.value[:40]!r}"
+        if detail == "full" and self.bounds:
+            extra += f"  @{self.bounds[0]},{self.bounds[1]}+{self.bounds[2]}x{self.bounds[3]}"
+        if self.secret:
+            extra += "  (secret)"
         if self.focused:
             extra += "  (*)"
         if not self.enabled:
@@ -143,7 +156,7 @@ class Element:
             extra += f"  ref={self.ref}"
         out = [f"{pad}[{self.role.value}] {nm}{extra}"]
         for c in self.children:
-            out.extend(c._lines(indent + 1, max_name, refs, interactive))
+            out.extend(c._lines(indent + 1, max_name, refs, interactive, detail=detail))
         return out
 
 
@@ -156,6 +169,7 @@ class Window:
     pid: Optional[int] = None
     focused: bool = False
     bounds: Optional[tuple[int, int, int, int]] = None
+    terminal: Optional[dict[str, Any]] = None
 
     def to_dict(self) -> dict[str, Any]:
         return {k: v for k, v in asdict(self).items() if v not in (None, "", False)}

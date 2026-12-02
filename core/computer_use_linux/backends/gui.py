@@ -3,6 +3,10 @@
 Piksel tahmini yapmaz: her buton/menü/alan yapısal olarak okunur, isimle
 tıklanır. KDE/GNOME/GTK/Qt uygulamalarında çalışır. Electron uygulamaları
 (Discord/VSCode) iç butonlar için --force-renderer-accessibility ister.
+
+Güvenli eylem seçimi, parola alanı maskeleme, U+FFFC temizliği, yazma
+sonrası geri okuma doğrulaması ve odak çalmadan EditableText yerleştirme
+davranışları agent-sh/computer-use-linux (MIT) projesinden uyarlanmıştır.
 """
 from __future__ import annotations
 
@@ -37,8 +41,9 @@ _ROLE_MAP = {
 
 # AT-SPI eylem adı -> normalize
 _ACTION_MAP = {
-    "click": "click", "press": "click", "activate": "click",
-    "dodefault": "click", "do default": "click", "jump": "click",
+    "click": "click", "press": "click",
+    "dodefault": "click", "do default": "click",
+    "activate": "activate", "jump": "jump",
     "toggle": "toggle", "check": "toggle",
     "settext": "set_text", "set text": "set_text",
     "expand": "expand", "collapse": "expand",
@@ -52,6 +57,13 @@ _INTERACTIVE = {Role.BUTTON, Role.ENTRY, Role.CHECKBOX, Role.RADIO,
 # değerleri hafif okumada da gerekir.
 _VOLATILE = {Role.ENTRY, Role.TEXT, Role.COMBOBOX, Role.SLIDER, Role.TERMINAL}
 _MAX_CHILDREN = 400
+
+
+def _clean_text(s: Optional[str]) -> str:
+    """Chromium gömülü öğe yer tutucularını (U+FFFC) ve çevre boşluğunu temizle."""
+    if not s:
+        return ""
+    return s.replace("\ufffc", "").strip()
 
 
 def _budget() -> list:
@@ -223,19 +235,26 @@ class GuiBackend(Backend):
         if depth and only_showing and fl is not None and not fl["showing"]:
             return None
         role = self._role(node)
-        name = (self._safe(node, "get_name") or "").strip()
-        need_value = (not light or role in _VOLATILE
-                      or (role in (Role.PANEL, Role.UNKNOWN) and not name))
+        raw_role = self._raw_role(node)
+        secret = raw_role == "password text"
+        name = _clean_text(self._safe(node, "get_name"))
+        need_value = (not secret) and (
+            not light or role in _VOLATILE
+            or (role in (Role.PANEL, Role.UNKNOWN) and not name))
+        val = self._value(node) if need_value else ""
+        if role in (Role.PANEL, Role.UNKNOWN) and val:
+            val = _clean_text(val)
         el = Element(
             ref=self._make_ref(path),
             role=role,
             name=name,
-            value=self._value(node) if need_value else "",
+            value=val,
             actions=self._actions(node),
             bounds=None if light else self._extents(node),
             focused=bool(fl and fl["focused"]),
             enabled=not (fl is not None and not fl["enabled"]),
             depth=depth,
+            secret=secret,
         )
         if budget is not None:
             budget[0] -= 1
@@ -303,18 +322,24 @@ class GuiBackend(Backend):
                 if depth == len(path) - 2:
                     break
                 role = self._role(node)
-                name = (self._safe(node, "get_name") or "").strip()
-                value = self._value(node) if role in _VOLATILE else ""
+                name = _clean_text(self._safe(node, "get_name"))
+                value = "" if self._raw_role(node) == "password text" else (
+                    self._value(node) if role in _VOLATILE else "")
                 nm = stable_name(Element(ref="", role=role, name=name, value=value))
                 if nm:
                     anc = (anc + ((role.value, nm),))[-_ANCESTORS:]
             role = self._role(node)
-            name = (self._safe(node, "get_name") or "").strip()
+            raw_role = self._raw_role(node)
+            secret = raw_role == "password text"
+            name = _clean_text(self._safe(node, "get_name"))
+            val = "" if secret else self._value(node)
+            if role in (Role.PANEL, Role.UNKNOWN) and val:
+                val = _clean_text(val)
             el = Element(ref=self._make_ref(path), role=role, name=name,
-                         value=self._value(node), actions=self._actions(node),
+                         value=val, actions=self._actions(node),
                          bounds=self._extents(node), focused=bool(fl and fl["focused"]),
                          enabled=not (fl is not None and not fl["enabled"]),
-                         depth=len(path) - 2)
+                         depth=len(path) - 2, secret=secret)
             try:
                 kids = node.get_child_count()
             except Exception:
@@ -354,29 +379,38 @@ class GuiBackend(Backend):
         node = self._resolve(ref)
         if node is None:
             return False
+        role = self._role(node)
         a = self._iface(node, "get_action_iface")
         if a is not None:
-            try:
-                n = a.get_n_actions()
-            except Exception:
-                n = 0
-            for i in range(n):
+            pairs: list[tuple[int, str]] = []
+            for i in range(self._safe_n(a)):
                 try:
-                    an = _normalize_action(a.get_action_name(i))
+                    pairs.append((i, _normalize_action(a.get_action_name(i))))
                 except Exception:
-                    an = ""
-                if an == "click":
+                    pairs.append((i, ""))
+            for i, an in pairs:
+                if an in ("click", "toggle"):
                     try:
                         a.do_action(i)
                         return True
                     except Exception:
                         pass
-            if n > 0:
-                try:
-                    a.do_action(0)
-                    return True
-                except Exception:
-                    pass
+            # Güvenli eylem süzgeci: metin girişlerinde 'activate' (form gönderme)
+            # ve kaydırıcılarda 'jump' asla normal sol tık yerine tetiklenmez.
+            if role not in (Role.ENTRY, Role.SLIDER):
+                for i, an in pairs:
+                    if an == "activate":
+                        try:
+                            a.do_action(i)
+                            return True
+                        except Exception:
+                            pass
+                if pairs and pairs[0][1] not in ("jump", "focus", "select"):
+                    try:
+                        a.do_action(pairs[0][0])
+                        return True
+                    except Exception:
+                        pass
         # son çare: koordinata fiziksel tıkla. Wayland'de konum pencereye
         # görelidir; çevirisini yapan ComputerUseLinux.click tıklar.
         if os.environ.get("WAYLAND_DISPLAY"):
@@ -386,6 +420,14 @@ class GuiBackend(Backend):
             return inp.click_at(b[0] + b[2] // 2, b[1] + b[3] // 2)
         return False
 
+    @staticmethod
+    def _verify_text_match(expected: str, got: str) -> bool:
+        if len(expected) <= 4096:
+            return got == expected
+        return (len(got) == len(expected)
+                and got[:32] == expected[:32]
+                and got[-32:] == expected[-32:])
+
     def set_text(self, ref: str, text: str) -> bool:
         node = self._resolve(ref)
         if node is None:
@@ -394,6 +436,10 @@ class GuiBackend(Backend):
         if et is not None:
             try:
                 if et.set_text_contents(text) is not False:
+                    if not self._is_password(node):
+                        got = self._read_full_text(node)
+                        if got is not None and not self._verify_text_match(text, got):
+                            return False
                     return True
             except Exception:
                 pass
@@ -401,6 +447,181 @@ class GuiBackend(Backend):
         # giriş kanalıyla ve önce tümünü seçerek). Burada yazmak, odak alınamazsa
         # metni o an odaktaki başka bir alana gönderirdi.
         return False
+
+    def insert_text(self, ref: str, text: str) -> dict:
+        """Odak değiştirmeden AT-SPI EditableText ile imleç konumuna metin ekle."""
+        if "\x00" in text:
+            raise ValueError("NUL karakteri kabul edilmez")
+        node = self._resolve(ref)
+        if node is None:
+            return {"ok": False, "verified": False, "route": "atspi-editable",
+                    "error": "öğe bulunamadı"}
+        secret = self._is_password(node)
+        if any(c in text for c in ("\n", "\r", "\t")):
+            if self._state(node, "MULTI_LINE") is False:
+                return {"ok": False, "verified": False, "no_route": True,
+                        "route": "atspi-editable",
+                        "error": "satır sonu veya sekme yalnızca çok satırlı alanda desteklenir"}
+        et = self._iface(node, "get_editable_text_iface")
+        if et is None:
+            return {"ok": False, "verified": False, "no_route": True,
+                    "route": "atspi-editable", "error": "öğede EditableText arayüzü yok"}
+        before = "" if secret else self._read_full_text(node)
+        t = self._iface(node, "get_text_iface")
+        pos = len(before) if before is not None else 0
+        if t is not None:
+            try:
+                nsel = t.get_n_selections()
+            except Exception:
+                nsel = 0
+            if nsel and nsel > 0:
+                try:
+                    sel = t.get_selection(0)
+                    s0 = int(getattr(sel, "start_offset", sel[0]))
+                    s1 = int(getattr(sel, "end_offset", sel[1]))
+                    if s1 > s0:
+                        et.delete_text(s0, s1)
+                        pos = s0
+                        if before is not None:
+                            before = before[:s0] + before[s1:]
+                    else:
+                        caret = t.get_caret_offset()
+                        if caret >= 0:
+                            pos = caret
+                except Exception:
+                    pass
+            else:
+                try:
+                    caret = t.get_caret_offset()
+                    if caret >= 0:
+                        pos = caret
+                except Exception:
+                    pass
+        if before is not None:
+            pos = max(0, min(pos, len(before)))
+        try:
+            ok = et.insert_text(pos, text, len(text.encode("utf-8")))
+        except Exception as e:
+            return {"ok": False, "verified": False, "secret": secret,
+                    "route": "atspi-editable", "error": str(e)}
+        if ok is False:
+            return {"ok": False, "verified": False, "secret": secret,
+                    "route": "atspi-editable", "error": "insert_text reddedildi"}
+        if secret:
+            return {"ok": True, "verified": False, "secret": True, "route": "atspi-editable"}
+        after = self._read_full_text(node)
+        if after is not None and before is not None:
+            expected = before[:pos] + text + before[pos:]
+            if not self._verify_text_match(expected, after):
+                return {"ok": False, "verified": False, "secret": False,
+                        "route": "atspi-editable",
+                        "error": "yerleştirme sonrası geri okuma uyuşmadı"}
+            return {"ok": True, "verified": True, "secret": False, "route": "atspi-editable"}
+        return {"ok": True, "verified": False, "secret": False, "route": "atspi-editable"}
+
+    def element_key_action(self, ref: str, combo: str) -> bool:
+        """Odak taşımadan tek tuşu (Enter/Space) erişilebilirlik eylemine çevir."""
+        key = (combo or "").strip().lower()
+        if key not in ("enter", "return", "kp_enter", "space", " "):
+            return False
+        node = self._resolve(ref)
+        if node is None:
+            return False
+        role = self._role(node)
+        is_enter = key in ("enter", "return", "kp_enter")
+        wanted: tuple[str, ...] = ()
+        if role in (Role.BUTTON, Role.MENU_ITEM, Role.CHECKBOX, Role.RADIO):
+            wanted = ("click", "toggle")
+        elif role == Role.LINK and is_enter:
+            wanted = ("click", "activate")
+        elif role == Role.ENTRY and is_enter and self._state(node, "MULTI_LINE") is not True:
+            wanted = ("activate",)
+        if not wanted:
+            return False
+        a = self._iface(node, "get_action_iface")
+        if a is None:
+            return False
+        for i in range(self._safe_n(a)):
+            try:
+                an = _normalize_action(a.get_action_name(i))
+            except Exception:
+                an = ""
+            if an in wanted:
+                try:
+                    a.do_action(i)
+                    return True
+                except Exception:
+                    return False
+        return False
+
+    def focused_info(self, window_ref: Optional[str] = None,
+                     timeout: float = 0.35) -> Optional[dict]:
+        """Odaktaki erişilebilir öğeyi döndür (Chromium document web altına iner)."""
+        A = self._Atspi
+        if A is None:
+            return None
+        roots = []
+        if window_ref:
+            path = self._parse_ref(window_ref)
+            if path:
+                n = A.get_desktop(0).get_child_at_index(path[0])
+                for idx in path[1:]:
+                    n = n.get_child_at_index(idx) if n else None
+                if n is not None:
+                    roots.append(n)
+        else:
+            for w in self.windows():
+                if w.focused:
+                    n = self._resolve(w.ref)
+                    if n is not None:
+                        roots.append(n)
+                        break
+        deadline = time.monotonic() + max(0.05, timeout)
+
+        def scan(node, depth: int):
+            if depth > self._max_depth or time.monotonic() > deadline:
+                return None
+            fl = self._flags(node)
+            raw = self._raw_role(node)
+            is_foc = bool(fl and fl["focused"])
+            if is_foc and raw not in ("document web", "document frame"):
+                return node
+            try:
+                cnt = min(node.get_child_count(), _MAX_CHILDREN)
+            except Exception:
+                cnt = 0
+            for i in range(cnt):
+                if time.monotonic() > deadline:
+                    break
+                try:
+                    ch = node.get_child_at_index(i)
+                except Exception:
+                    ch = None
+                if ch is not None:
+                    hit = scan(ch, depth + 1)
+                    if hit is not None:
+                        return hit
+            if is_foc:
+                return node
+            return None
+
+        for root in roots:
+            hit = scan(root, 0)
+            if hit is not None:
+                raw = self._raw_role(hit)
+                editable = bool(
+                    self._state(hit, "EDITABLE")
+                    or self._iface(hit, "get_editable_text_iface") is not None
+                    or raw in ("entry", "text", "password text", "terminal")
+                )
+                return {
+                    "role": self._role(hit).value,
+                    "raw_role": raw,
+                    "name": _clean_text(self._safe(hit, "get_name")),
+                    "editable": editable,
+                    "secret": raw == "password text",
+                }
+        return None
 
     def focus(self, ref: str) -> bool:
         node = self._resolve(ref)
@@ -466,9 +687,30 @@ class GuiBackend(Backend):
         except Exception:
             return None
 
+    def _raw_role(self, node) -> str:
+        try:
+            return (node.get_role_name() or "").lower()
+        except Exception:
+            return ""
+
+    def _is_password(self, node) -> bool:
+        return self._raw_role(node) == "password text"
+
+    def _read_full_text(self, node) -> Optional[str]:
+        t = self._iface(node, "get_text_iface")
+        if t is None:
+            return None
+        try:
+            n = t.get_character_count()
+            if n < 0:
+                return None
+            return t.get_text(0, n)
+        except Exception:
+            return None
+
     def _role(self, node) -> Role:
         try:
-            return _ROLE_MAP.get((node.get_role_name() or "").lower(), Role.UNKNOWN)
+            return _ROLE_MAP.get(self._raw_role(node), Role.UNKNOWN)
         except Exception:
             return Role.UNKNOWN
 

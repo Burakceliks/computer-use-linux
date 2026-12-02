@@ -4,17 +4,33 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "computer-use-linux"
-version = "0.7.0"
+version = "0.8.0"
 description = "Desktop vision and control for AI agents: windows, real mouse/keyboard, accessibility tree, and open terminals"
 readme = "README.md"
 license = "MIT"
+authors = [{ name = "m3lonxd" }]
 requires-python = ">=3.9"
+keywords = [
+    "mcp", "mcp-server", "computer-use", "linux", "wayland",
+    "kde", "gnome", "hyprland", "sway", "niri", "at-spi",
+    "ai-agents", "desktop-automation", "claude-code",
+]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: System :: Systems Administration",
     "Operating System :: POSIX :: Linux",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
 ]
+
+[project.urls]
+Homepage = "https://computeruselinux.vercel.app"
+Repository = "https://github.com/m3lonxd/computer-use-linux"
+Issues = "https://github.com/m3lonxd/computer-use-linux/issues"
+Changelog = "https://github.com/m3lonxd/computer-use-linux/releases"
 dependencies = [
     # Linux X11: XTEST giriş, EWMH pencereler, ajan imleci
     "python-xlib>=0.33; sys_platform == 'linux'",

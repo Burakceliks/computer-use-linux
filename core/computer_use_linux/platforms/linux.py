@@ -25,7 +25,7 @@ from .base import Cap, Desktop, Terminal, Unsupported, WinInfo
 
 
 def session_kind() -> str:
-    """'kde-wayland', 'gnome-wayland', 'sway', 'hyprland', 'wayland', 'x11' ya da 'tty'."""
+    """'kde-wayland', 'gnome-wayland', 'sway', 'hyprland', 'niri', 'labwc', 'wayland', 'i3', 'x11' ya da 'tty'."""
     desk = (os.environ.get("XDG_CURRENT_DESKTOP") or "").lower()
     stype = (os.environ.get("XDG_SESSION_TYPE") or "").lower()
     wayland = bool(os.environ.get("WAYLAND_DISPLAY")) or stype == "wayland"
@@ -38,8 +38,15 @@ def session_kind() -> str:
             return "sway"
         if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or "hyprland" in desk:
             return "hyprland"
+        if os.environ.get("NIRI_SOCKET") or "niri" in desk:
+            return "niri"
+        rt = os.environ.get("XDG_RUNTIME_DIR") or ""
+        if "labwc" in desk or (rt and os.path.exists(os.path.join(rt, "labwc.sock"))):
+            return "labwc"
         return "wayland"
     if os.environ.get("DISPLAY"):
+        if os.environ.get("I3SOCK") or "i3" in desk:
+            return "i3"
         return "x11"
     return "tty"
 
@@ -111,7 +118,7 @@ class LinuxDesktop(Desktop):
 
     # ------------------------------------------------------- kanal seçimi
     def _x11_ok(self) -> bool:
-        if self.name != "x11":
+        if self.name not in ("x11", "i3"):
             return False  # XWayland yalnızca X uygulamalarını görür; yanıltıcı olur
         from . import x11
         return x11.available()[0]
@@ -123,16 +130,25 @@ class LinuxDesktop(Desktop):
         return self._x11
 
     def _wm_kind(self) -> str:
-        """Pencere listesini veren kanal: kwin | hyprland | sway | x11 | ''."""
+        """Pencere listesini veren kanal: kwin | gnome | hyprland | sway | niri | labwc | i3 | x11 | ''."""
         if self._wm is None:
             from .. import kwin
-            from .wlroots import Hyprland, Sway
+            from .gnome_ext import GnomeShell
+            from .wlroots import Hyprland, I3, Labwc, Niri, Sway
             if kwin.available():
                 self._wm = "kwin"
+            elif self.name == "gnome-wayland" and GnomeShell.available():
+                self._wm = "gnome"
             elif self.name == "hyprland" and Hyprland.available():
                 self._wm = "hyprland"
             elif self.name == "sway" and Sway.available():
                 self._wm = "sway"
+            elif self.name in ("niri", "wayland") and Niri.available():
+                self._wm = "niri"
+            elif self.name in ("labwc", "wayland") and Labwc.available():
+                self._wm = "labwc"
+            elif self.name == "i3" and I3.available():
+                self._wm = "i3"
             elif self._x11_ok():
                 self._wm = "x11"
             else:
@@ -141,8 +157,12 @@ class LinuxDesktop(Desktop):
         return self._wm
 
     def _wm_provider(self):
-        from .wlroots import Hyprland, Sway
-        return {"hyprland": Hyprland, "sway": Sway}[self._wm_kind()]()
+        from .gnome_ext import GnomeShell
+        from .wlroots import Hyprland, I3, Labwc, Niri, Sway
+        return {
+            "gnome": GnomeShell, "hyprland": Hyprland, "sway": Sway,
+            "niri": Niri, "labwc": Labwc, "i3": I3,
+        }[self._wm_kind()]()
 
     def _input_kind(self) -> str:
         """Giriş kanalı: x11 | portal | tools | ''."""
@@ -172,10 +192,13 @@ class LinuxDesktop(Desktop):
     def _windows_cap(self) -> Cap:
         kind = self._wm_kind()
         if kind:
-            label = {"kwin": "KWin", "hyprland": "Hyprland IPC", "sway": "Sway IPC",
-                     "x11": "X11 EWMH"}[kind]
+            label = {"kwin": "KWin", "gnome": "GNOME Shell", "hyprland": "Hyprland IPC",
+                     "sway": "Sway IPC", "niri": "niri IPC", "labwc": "labwc IPC",
+                     "i3": "i3 IPC", "x11": "X11 EWMH"}[kind]
             return Cap(True, f"{label}: ekrandaki tüm pencereler")
-        needs = {"hyprland": ["hyprctl"], "sway": ["swaymsg"], "x11": ["python-xlib"]}
+        needs = {"hyprland": ["hyprctl"], "sway": ["swaymsg"], "i3": ["i3-msg"],
+                 "niri": ["NIRI_SOCKET / niri"], "gnome-wayland": ["computer-use-linux setup-gnome"],
+                 "x11": ["python-xlib"]}
         return Cap(False, f"{self.name}: pencere listesi alınamıyor — yalnızca "
                           "erişilebilirlik ağacı yayınlayan pencereler",
                    needs.get(self.name, []))
@@ -221,7 +244,7 @@ class LinuxDesktop(Desktop):
             n = len(self.terminals())
         except Exception as e:
             return Cap(False, str(e))
-        return Cap(True, f"{n} açık terminal (Konsole D-Bus + tmux)")
+        return Cap(True, f"{n} açık terminal (Konsole D-Bus + tmux + kitty + wezterm + screen)")
 
     def gui_backend(self):
         from ..backends.gui import GuiBackend
@@ -282,15 +305,22 @@ class LinuxDesktop(Desktop):
             except Exception:
                 self.forget_kinds()
                 raise
-            return [WinInfo(id=w["id"], title=w["title"], app=w["app"], pid=w["pid"],
-                            x=w["x"], y=w["y"], w=w["w"], h=w["h"],
-                            active=bool(w["active"]), minimized=bool(w.get("minimized")))
-                    for w in ws]
-        if kind == "x11":
-            return self._x().windows()
-        if kind:
-            return self._wm_provider().windows()
-        raise Unsupported(self._windows_cap().detail)
+            out = [WinInfo(id=w["id"], title=w["title"], app=w["app"], pid=w["pid"],
+                           x=w["x"], y=w["y"], w=w["w"], h=w["h"],
+                           active=bool(w["active"]), minimized=bool(w.get("minimized")))
+                   for w in ws]
+        elif kind == "x11":
+            out = self._x().windows()
+        elif kind:
+            out = self._wm_provider().windows()
+        else:
+            raise Unsupported(self._windows_cap().detail)
+        try:
+            from ..terminals import enrich_terminal_windows
+            enrich_terminal_windows(out)
+        except Exception:
+            pass
+        return out
 
     def window_action(self, wid: str, action: str) -> bool:
         kind = self._wm_kind()
@@ -305,6 +335,40 @@ class LinuxDesktop(Desktop):
         if kind:
             return self._wm_provider().act(wid, action)
         raise Unsupported(self._windows_cap().detail)
+
+    def move_window(self, wid: str, x: int, y: int) -> bool:
+        kind = self._wm_kind()
+        if kind == "kwin":
+            from .. import kwin
+            ok = kwin.move_window(wid, x, y)
+            if self._watch not in (None, "lazy"):
+                self._watch.invalidate()
+            return ok
+        if kind == "x11":
+            return self._x().move_window(wid, x, y)
+        if kind:
+            prov = self._wm_provider()
+            fn = getattr(prov, "move_window", None)
+            if fn is not None:
+                return fn(wid, x, y)
+        raise Unsupported(f"{kind or self.name}: pencere taşıma desteklenmiyor")
+
+    def resize_window(self, wid: str, w: int, h: int) -> bool:
+        kind = self._wm_kind()
+        if kind == "kwin":
+            from .. import kwin
+            ok = kwin.resize_window(wid, w, h)
+            if self._watch not in (None, "lazy"):
+                self._watch.invalidate()
+            return ok
+        if kind == "x11":
+            return self._x().resize_window(wid, w, h)
+        if kind:
+            prov = self._wm_provider()
+            fn = getattr(prov, "resize_window", None)
+            if fn is not None:
+                return fn(wid, w, h)
+        raise Unsupported(f"{kind or self.name}: pencere boyutlandırma desteklenmiyor")
 
     # ------------------------------------------------------- fare + klavye
     def _mouse(self) -> str:
@@ -321,11 +385,16 @@ class LinuxDesktop(Desktop):
                           "X11 oturumu ya da ydotool gerekli")
 
     def screens(self) -> list[dict]:
-        """KWin'den; KWin yoksa açık giriş servisinin ekran yayınlarından."""
+        """KWin, GNOME, niri ya da açık giriş servisinin ekran yayınlarından."""
         try:
-            if self._wm_kind() == "kwin":
+            kind = self._wm_kind()
+            if kind == "kwin":
                 from .. import kwin
                 return [{k: o[k] for k in ("name", "x", "y", "w", "h")} for o in kwin.screens()]
+            if kind in ("niri", "gnome"):
+                scr = self._wm_provider().screens()
+                if scr:
+                    return scr
         except Exception:
             pass
         from .. import portal_input
@@ -477,8 +546,9 @@ class LinuxDesktop(Desktop):
         ]
         # Masaüstünün kendi aracı önce: Sway'de spectacle portal diyaloğuna
         # düşer, KDE'de grim hiç çalışmaz.
-        first = {"sway": "grim", "hyprland": "grim", "wayland": "grim",
-                 "gnome-wayland": "gnome-screenshot", "x11": "scrot"}.get(self.name)
+        first = {"sway": "grim", "hyprland": "grim", "niri": "grim", "labwc": "grim",
+                 "wayland": "grim", "gnome-wayland": "gnome-screenshot",
+                 "x11": "scrot", "i3": "scrot"}.get(self.name)
         return sorted(tools, key=lambda t: t[1] != first) if first else tools
 
     def _portal_screenshot(self, path: str, timeout: float = 5.0) -> bool:

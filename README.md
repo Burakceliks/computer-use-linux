@@ -6,8 +6,6 @@
 
 <p align="center">
   <a href="https://computeruselinux.vercel.app"><img src="https://img.shields.io/badge/site-computeruselinux.vercel.app-f2922b?style=flat-square" alt="Site"></a>
-  <a href="https://github.com/m3lonxd/computer-use-linux/releases/latest"><img src="https://img.shields.io/github/v/release/m3lonxd/computer-use-linux?style=flat-square&color=50fa7b" alt="GitHub release"></a>
-  <a href="https://github.com/m3lonxd/computer-use-linux/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/m3lonxd/computer-use-linux/ci.yml?branch=master&style=flat-square&label=tests" alt="Tests"></a>
   <a href="https://github.com/m3lonxd/computer-use-linux/stargazers"><img src="https://img.shields.io/github/stars/m3lonxd/computer-use-linux?style=flat-square&color=f2922b" alt="GitHub stars"></a>
   <a href="https://github.com/m3lonxd/computer-use-linux/releases/latest"><img src="https://img.shields.io/github/v/release/m3lonxd/computer-use-linux?style=flat-square&color=50fa7b" alt="GitHub release"></a>
   <a href="https://github.com/m3lonxd/computer-use-linux/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/m3lonxd/computer-use-linux/ci.yml?branch=master&style=flat-square&label=tests" alt="Tests"></a>
@@ -15,16 +13,15 @@
   <img src="https://img.shields.io/badge/python-3.9%2B-6cb6ff?style=flat-square" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/interfaces-CLI%20%7C%20MCP%20%7C%20HTTP-8f8a7f?style=flat-square" alt="Interfaces: CLI, MCP, HTTP">
   <img src="https://img.shields.io/badge/license-MIT-8f8a7f?style=flat-square" alt="License: MIT">
-  <img src="https://img.shields.io/badge/license-MIT-8f8a7f?style=flat-square" alt="License: MIT">
 </p>
 
 <p align="center"><strong>English</strong> · <a href="./README.tr.md">Türkçe</a> · <a href="https://computeruselinux.vercel.app/">Website</a> · <a href="https://computeruselinux.vercel.app/tr/">Türkçe site</a></p>
 
-Gives an AI agent permission to **see and use** the desktop and the terminals open on it. Built on Linux first (KDE, GNOME, X11, Sway, Hyprland); the same commands run on Windows and macOS too. Any agent that can run a shell command works out of the box: Claude Code, Codex, Aider, opencode, your own script, or a local model without tool calling.
+Gives an AI agent permission to **see and use** the desktop and the terminals open on it. Built on Linux first (KDE, GNOME, X11, Sway, Hyprland, niri, labwc, i3); the same commands run on Windows and macOS too. Any agent that can run a shell command works out of the box: Claude Code, Codex, Aider, opencode, your own script, or a local model without tool calling.
 
 - **0.1 s PipeWire screenshots + 3 ms identity-proof refs** — reads AT-SPI / UIA / AX trees first; refuses stale or ambiguous targets (`STALE_REF`, `AMBIGUOUS_TARGET`) instead of blind coordinate clicks.
 - **Batching + `--after` diffs (`do`)** — chain click → fill → wait in one call and get only `+` / `-` / `~` UI changes back, cutting model turns and tokens.
-- **Live terminal control** — read and send input to already-open `Konsole`, `tmux`, `Terminal.app`, `iTerm2`, and Windows console sessions alongside GUI apps.
+- **Live terminal control** — read and send input to already-open `Konsole`, `tmux`, `kitty`, `wezterm`, `screen`, `Terminal.app`, `iTerm2`, and Windows console sessions alongside GUI apps.
 - **Parallel agents with visible cursors (`--agent NAME`)** — each agent gets its own daemon, colored click-through cursor, and serialized input lease without hijacking your mouse.
 
 <p align="center">
@@ -52,12 +49,12 @@ $ computer-use-linux type "Hello world — ğüşıöç"
 
 | | Linux | Windows | macOS |
 |---|---|---|---|
-| **Every window on screen** — title, app, geometry; focus, minimize, close | KWin · hyprctl · swaymsg · EWMH | EnumWindows | CGWindowList + AX |
-| **Real mouse** — click, right/double-click, scroll, drag; pointer returns where it was | XTEST · RemoteDesktop portal · Sway IPC | SendInput | CGEvent |
+| **Every window on screen** — title, app, geometry; focus, minimize, close | KWin · GNOME ext · hyprctl · swaymsg · i3 · niri · labwc · EWMH | EnumWindows | CGWindowList + AX |
+| **Real mouse** — click, right/double-click, scroll, drag; pointer returns where it was | XTEST · RemoteDesktop portal · virtual pen · Sway IPC | SendInput | CGEvent |
 | **Real keyboard** — shortcuts, text in any language | XTEST · portal + clipboard · wtype | SendInput (Unicode) | CGEvent (Unicode) |
 | **Press a button by name** — the mouse does not move | AT-SPI | UI Automation | Accessibility (AX) |
 | **Launch Electron/Chromium with accessibility on** — `computer-use-linux launch` | flag + environment | flag | flag |
-| **Open terminals** — read and type into another agent, ssh session, or build | Konsole D-Bus, tmux | console buffer (AttachConsole) | Terminal.app, iTerm2, tmux |
+| **Open terminals** — read and type into another agent, ssh session, or build | Konsole D-Bus, tmux, kitty, wezterm, screen | console buffer (AttachConsole) | Terminal.app, iTerm2, tmux |
 | **Its own terminal** — run a command and read output | tmux / PTY | cmd.exe | tmux / PTY |
 | **Visible agent cursor** — see where the agent acts; never touches your mouse or blocks clicks | X11/XWayland window · your cursor theme | layered window · system arrow | NSWindow · system arrow |
 | **Screenshots** — ~0.1 s; active monitor, single window, or region (`--screen`, `--region`); click by image coordinates | PipeWire stream (one per monitor) · spectacle · grim · Xlib | GDI | screencapture |
@@ -113,7 +110,7 @@ $ computer-use-linux --agent writer type "text" --window win:{a41f…}
 
 Each agent name gets its own background service: one agent blocking in `wait`/`do` does not stall another (4.75 s on a shared service vs 0.2 s across separate agents). Each agent renders its own cursor process in a distinct color — Material Bibata variants when installed (Sunset, Sky Blue, Pink Rose…), skipping the user's own theme. `--from-shot` resolves coordinates against that agent's own latest screenshot. `type`/`key --window` raises the window and types inside a single lease so another agent cannot steal focus mid-sequence.
 
-These two ideas were adapted from [agent-desktop](https://github.com/vercel-labs/agent-desktop) (Apache-2.0) and rewritten in Python for Computer Use Linux.
+These two ideas were adapted from [agent-desktop](https://github.com/vercel-labs/agent-desktop) (Apache-2.0) and rewritten in Python for Computer Use Linux. Additional Linux compositor backends (`niri`, `labwc`, `i3`, bundled GNOME Shell extension), open terminal drivers (`kitty`, `wezterm`, `screen` + `/proc` TTY enrichment), AT-SPI safety/readback hardening, tree spilling & search, screenshot cursor hiding & JPEG/size bounds, and background input channels (virtual tablet pen/touchscreen, CDP DevTools, Hyprland `send_key_state`) were adapted from [`agent-sh/computer-use-linux`](https://github.com/agent-sh/computer-use-linux) (MIT).
 
 No root or admin required. On Wayland, the desktop prompts **once** for mouse and keyboard access; on macOS, Accessibility and Screen Recording permissions are granted once. Windows and X11 require no extra prompts.
 
@@ -158,7 +155,8 @@ Full system dependencies: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
 | Agent | Connection |
 |---|---|
 | Any harness that runs shell commands | Add `computer-use-linux skill` output to your system instructions |
-| MCP client (Claude Code, Claude Desktop, Cursor) | `claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp` — 32 tools (including `cul_batch`; legacy `computer_use_linux_click*` aliases for `cul_click*`) + live resources (`cul://windows`, `cul://terminals`, `cul://tree/{ref}`); screenshots return as images |
+| MCP client (Claude Code, Claude Desktop, Cursor) | `claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp` — 36 tools with MCP `ToolAnnotations` (`cul_batch`, `cul_move`, `cul_tree_page`, `cul_window_move`, `cul_window_resize`; legacy `computer_use_linux_click*` aliases for `cul_click*`) + live resources (`cul://windows`, `cul://terminals`, `cul://tree/{ref}`); screenshots return as images |
+| Claude Code plugin | Add the bundled [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) to register the skill and MCP server together |
 | Remote agent over HTTP | `CUL_TOKEN=… computer-use-linux-http --port 8788`, or as a service via `deploy/install-service.sh` |
 | Model without tool calling | `computer-use-linux-agent --model-cmd "ollama run qwen2.5" --goal "…"` |
 
@@ -223,7 +221,7 @@ Tests that inject input run inside an **isolated** desktop launched by `tests/sa
 
 ## Limitations
 
-- Linux: tested on a real KDE Plasma 6 Wayland desktop, X11 in `Xvfb`, real headless Sway 1.10, and fake IPC for Hyprland. On GNOME, window listing falls back to AT-SPI only.
+- Linux: tested on a real KDE Plasma 6 Wayland desktop, X11 in `Xvfb`, real headless Sway 1.10, real headless GNOME Shell 48, and mock IPC for Hyprland, `i3`, `niri`, and `labwc`. On GNOME, installing the bundled Shell extension (`computer-use-linux setup-gnome`) enables native window management and virtual-pen background input (with AT-SPI fallback when uninstalled).
 - Windows: tested on Wine 10; not yet verified on physical Windows 10/11. Because Wine's UI Automation does not walk control trees, click-by-name could not be exercised there. Elevated windows can only be controlled by an elevated Computer Use Linux process (UIPI).
 - macOS: implemented and logic-tested against fake Quartz, **not yet verified on a real Mac** — preview release.
 - Konsole D-Bus exposes only the visible screen; scrollback history requires `tmux`.

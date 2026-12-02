@@ -98,6 +98,8 @@ README_PLATFORMS = ["Linux", "Windows", "macOS"]
 # README hücrelerindeki İngilizce ifadelerin Türkçesi (ürün adları olduğu gibi kalır)
 CELL_TR = [
     ("PipeWire stream", "PipeWire yayını"),
+    ("virtual pen", "sanal kalem"),
+    ("GNOME ext", "GNOME eklentisi"),
     ("one per monitor", "her monitör ayrı"),
     ("Material Bibata cursors", "Material Bibata imleçleri"),
     ("own daemon", "ayrı daemon"),
@@ -409,7 +411,7 @@ S = {
         "sh2": "X11 (XTEST, EWMH), Sway and Hyprland (their own IPC) behind the same commands; on Sway the mouse needs no extra package",
         "sh3": "Reading and typing into open Konsole tabs and tmux panes",
         "sh4": "{{mcp_tools}} MCP tools, {{cli_cmds}} CLI commands, an HTTP API and a text loop for models without tool calling",
-        "sh5": "All {{suites}} test suites: 31 offline headless suites in CI (Python 3.11–3.13) plus isolated Wayland/KWin, Xvfb, headless Sway, headless GNOME, and Wine sandboxes",
+        "sh5": "All {{suites}} test suites: 36 offline headless suites in CI (Python 3.11–3.13) plus isolated Wayland/KWin, Xvfb, headless Sway, headless GNOME, and Wine sandboxes",
         "sh6": "Windows: Win32 windows, Unicode input through SendInput, GDI screenshots, UI Automation, reading and typing into open consoles",
         "sh7": "macOS preview: Quartz input, CGWindowList windows, the accessibility tree, Terminal.app, iTerm2 and tmux",
         "sh8": "A pip package: <code>pip install .[all]</code> on Linux, Windows and macOS",
@@ -447,7 +449,7 @@ S = {
         "spd_measured": "Measured",
         "spd_cap": "Real output from a GTK test app on Xvfb; the first three numbers come from <code>computer-use-linux bench</code> and <code>CUL_TRACE=1</code> there. The last three were measured on a real KDE Plasma desktop with three monitors.",
         "sh15": "v0.7 speed: a background service for the CLI, a ref fast path, batches with <code>do</code> and <code>cul_batch</code>, <code>--after</code> change reports, <code>wait</code>, <code>click-text</code>, <code>fill</code>, <code>bench</code> and per-step timing",
-        "sh16": "Recent hardening &amp; controls: MCP session env auto-recovery (<code>mcp&gt;=2</code>) with graceful AT-SPI fallback, <code>drag</code> <code>--button</code>/<code>--steps</code> across CLI/HTTP/MCP, validated lease timeouts, cache invalidation on <code>click</code>/<code>scroll</code>, plus <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code> and Python 3.11–3.13 CI",
+        "sh16": "v0.8 expansion: background input (KDE/GNOME virtual pen, CDP DevTools, Hyprland key-state), bundled GNOME Shell extension, <code>niri</code>/<code>labwc</code>/<code>i3</code>, <code>kitty</code>/<code>wezterm</code>/<code>screen</code>, MCP <code>ToolAnnotations</code>, <code>.claude-plugin</code> marketplace manifest, AT-SPI hardening &amp; 36 offline CI suites",
         "rm6_t": "Event-driven refresh.",
         "rm6_d": "Listen to accessibility change events so an unchanged window is not read at all, and measure v0.7 on a real KDE desktop.",
 
@@ -468,9 +470,9 @@ S = {
         "f2_t": "Gives your pointer back", "f2_d": "There is one pointer. A click borrows it and puts it back where it was.",
         "f3_t": "No root, no admin", "f3_d": "No <code>/dev/uinput</code>, no driver, no service running as another user. On Windows it runs as you; windows running as administrator stay out of reach unless Computer Use Linux is elevated too.",
         "f4_t": "Closed to the network", "f4_d": "The HTTP adapter will not listen beyond localhost without a token of at least 24 characters. The token can live in a file instead of the command line, and traffic can run over TLS. Requests from a browser are refused, so a web page cannot drive your desktop through localhost.",
-        "f5_t": "Tested where it can't hurt you", "f5_d": "Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display, plus 31 offline unit/logic suites run in headless CI on Python 3.11–3.13. Permission boundaries are documented in <code>SECURITY.md</code>.",
+        "f5_t": "Tested where it can't hurt you", "f5_d": "Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display, plus 36 offline unit/logic suites run in headless CI on Python 3.11–3.13. Permission boundaries are documented in <code>SECURITY.md</code>.",
         "limits_h": "Limits",
-        "l1": "Linux: KDE Plasma 6 on Wayland is tested on a real desktop, X11 on a real X server (Xvfb), Sway on a real headless compositor, GNOME Shell 48 on a real headless compositor, Hyprland with fake IPC. On GNOME the window list comes from AT-SPI only.",
+        "l1": "Linux: KDE Plasma 6 on Wayland is tested on a real desktop, X11 on a real X server (Xvfb), Sway on a real headless compositor, GNOME Shell 48 on a real headless compositor, and Hyprland/i3/niri/labwc with fake IPC. The bundled GNOME Shell extension (<code>setup-gnome</code>) adds native window management and virtual-pen background input.",
         "l2": "Windows: tested on Wine 10, not yet on real Windows 10 or 11. Wine's UI Automation can't walk the control tree, so click by name is untested there. Windows running as administrator are reachable only when Computer Use Linux runs as administrator too (UIPI).",
         "l3": "macOS: the code is written and its logic tested against a fake Quartz, but it has not yet been verified on a real Mac. It ships as a preview.",
         "l4": "Konsole exposes the visible screen only. For scrollback, run the agent in tmux.",
@@ -700,7 +702,7 @@ S = {
         "sh2": "Aynı komutların arkasında X11 (XTEST, EWMH), Sway ve Hyprland (kendi IPC'leri); Sway'de fare için ek paket gerekmez",
         "sh3": "Açık Konsole sekmelerini ve tmux bölmelerini okuma ve onlara yazma",
         "sh4": "{{mcp_tools}} MCP aracı, {{cli_cmds}} CLI komutu, bir HTTP API ve tool calling'i olmayan modeller için metin döngüsü",
-        "sh5": "Toplam {{suites}} test paketi: CI'da Python 3.11–3.13 üzerinde 31 çevrimdışı başsız paket artı yalıtılmış Wayland/KWin, Xvfb, başsız Sway, başsız GNOME ve Wine sandbox'ları",
+        "sh5": "Toplam {{suites}} test paketi: CI'da Python 3.11–3.13 üzerinde 36 çevrimdışı başsız paket artı yalıtılmış Wayland/KWin, Xvfb, başsız Sway, başsız GNOME ve Wine sandbox'ları",
         "sh6": "Windows: Win32 pencereleri, SendInput ile Unicode girdi, GDI ekran görüntüsü, UI Automation, açık konsolları okuma ve onlara yazma",
         "sh7": "macOS önizlemesi: Quartz girdisi, CGWindowList pencereleri, erişilebilirlik ağacı, Terminal.app, iTerm2 ve tmux",
         "sh8": "Bir pip paketi: Linux'ta, Windows'ta ve macOS'ta <code>pip install .[all]</code>",
@@ -738,7 +740,7 @@ S = {
         "spd_measured": "Ölçülen",
         "spd_cap": "Xvfb'de bir GTK test uygulamasının gerçek çıktısı; ilk üç değer orada <code>computer-use-linux bench</code> ve <code>CUL_TRACE=1</code> ile ölçüldü. Son üçü üç monitörlü gerçek bir KDE Plasma masaüstünde ölçüldü.",
         "sh15": "v0.7 hız: CLI için arka plan servisi, ref hızlı yolu, <code>do</code> ve <code>cul_batch</code> ile toplu adımlar, <code>--after</code> değişiklik raporu, <code>wait</code>, <code>click-text</code>, <code>fill</code>, <code>bench</code> ve adım adım süre",
-        "sh16": "Son iyileştirmeler ve yönetişim: MCP oturum ortamı kurtarma (<code>mcp&gt;=2</code>) ve AT-SPI yoksa güvenli düşüş, CLI/HTTP/MCP genelinde <code>drag</code> <code>--button</code>/<code>--steps</code>, doğrulanmış kira zaman aşımları, <code>click</code>/<code>scroll</code> önbellek temizliği, <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code> ve Python 3.11–3.13 CI",
+        "sh16": "v0.8 genişlemesi: arka plan girdisi (KDE/GNOME sanal kalem, CDP DevTools, Hyprland tuş durumu), paket içi GNOME Shell eklentisi, <code>niri</code>/<code>labwc</code>/<code>i3</code>, <code>kitty</code>/<code>wezterm</code>/<code>screen</code>, MCP <code>ToolAnnotations</code>, <code>.claude-plugin</code> eklenti manifesti, AT-SPI sertleştirme ve 36 çevrimdışı CI paketi",
         "rm6_t": "Olay güdümlü yenileme.",
         "rm6_d": "Erişilebilirlik değişiklik olaylarını dinleyip değişmemiş pencereyi hiç okumamak; v0.7'yi gerçek KDE masaüstünde ölçmek.",
 
@@ -759,9 +761,9 @@ S = {
         "f2_t": "İmlecini geri verir", "f2_d": "Ekranda tek imleç vardır. Tık onu ödünç alır ve eski yerine geri koyar.",
         "f3_t": "Root yok, yönetici yok", "f3_d": "<code>/dev/uinput</code> yok, sürücü yok, başka kullanıcı olarak çalışan servis yok. Windows'ta sizin hesabınızla çalışır; yönetici olarak çalışan pencerelere ancak Computer Use Linux da yönetici olarak çalışırsa ulaşır.",
         "f4_t": "Ağa kapalı", "f4_d": "HTTP adaptörü en az 24 karakterlik bir token olmadan localhost dışını dinlemez. Token komut satırı yerine bir dosyada durabilir, trafik TLS üzerinden akabilir. Tarayıcıdan gelen istekler reddedilir; bir web sayfası localhost üzerinden masaüstünüzü süremez.",
-        "f5_t": "Zarar veremeyeceği yerde test edilir", "f5_d": "Girdi testleri, kendi D-Bus'ı, sanal KWin'i, kendi portalı ve PipeWire'ı olan atılabilir bir masaüstünde koşar. X11 Xvfb'de, Windows ekransız bir görüntüde ayrı bir Wine prefix'inde çalışır; ayrıca 31 çevrimdışı birim/mantık paketi Python 3.11–3.13 üzerinde başsız CI'da koşar. Yetki sınırları <code>SECURITY.md</code> içinde belgelenmiştir.",
+        "f5_t": "Zarar veremeyeceği yerde test edilir", "f5_d": "Girdi testleri, kendi D-Bus'ı, sanal KWin'i, kendi portalı ve PipeWire'ı olan atılabilir bir masaüstünde koşar. X11 Xvfb'de, Windows ekransız bir görüntüde ayrı bir Wine prefix'inde çalışır; ayrıca 36 çevrimdışı birim/mantık paketi Python 3.11–3.13 üzerinde başsız CI'da koşar. Yetki sınırları <code>SECURITY.md</code> içinde belgelenmiştir.",
         "limits_h": "Sınırlar",
-        "l1": "Linux: KDE Plasma 6 Wayland gerçek masaüstünde, X11 gerçek bir X sunucusunda (Xvfb), Sway gerçek bir ekransız compositor'da, GNOME Shell 48 gerçek bir ekransız compositor'da, Hyprland sahte IPC ile test edildi. GNOME'da pencere listesi yalnızca AT-SPI'den gelir.",
+        "l1": "Linux: KDE Plasma 6 Wayland gerçek masaüstünde, X11 gerçek bir X sunucusunda (Xvfb), Sway gerçek bir ekransız compositor'da, GNOME Shell 48 gerçek bir ekransız compositor'da, Hyprland/i3/niri/labwc sahte IPC ile test edildi. Paket içi GNOME Shell eklentisi (<code>setup-gnome</code>) yerel pencere yönetimi ve sanal kalem ile arka plan girdisi açar.",
         "l2": "Windows: Wine 10 üzerinde test edildi; gerçek Windows 10/11'de doğrulanmadı. Wine'ın UI Automation'ı denetim ağacını gezemediği için isimle tıklama Wine'da sınanamadı. Yönetici olarak çalışan pencerelere yalnızca yönetici olarak çalışan Computer Use Linux ulaşır (UIPI).",
         "l3": "macOS: kod yazıldı ve mantığı sahte Quartz ile test edildi, ama gerçek bir Mac'te henüz doğrulanmadı; önizleme sürümü.",
         "l4": "Konsole yalnızca görünen ekranı verir. Geçmiş satırlar için ajanı tmux içinde çalıştırın.",
@@ -1120,17 +1122,18 @@ def main() -> int:
 - Author: m3lon (m3lonxd) — https://github.com/m3lonxd · https://www.youtube.com/@m3lonxd
 
 ## Core Capabilities
-- {st['mcp_tools']} MCP tools (`cul_batch`, `cul://windows`, `cul://terminals`, `cul://tree/{{ref}}`) over stdio (`mcp>=2` with automatic desktop session env recovery and graceful AT-SPI fallback), {st['cli_cmds']} CLI commands, authenticated HTTP adapter, and shell skill prompt.
-- Identity-proof accessibility snapshot refs (`@sid:eN`) via AT-SPI (Linux), UI Automation (Windows), and AX (macOS preview), with 3 ms fast-path lookup and `STALE_REF` / `AMBIGUOUS_TARGET` safety checks, plus cache invalidation after `click` / `scroll`.
+- {st['mcp_tools']} MCP tools (`ToolAnnotations`, `cul_batch`, `cul_tree_page`, `cul_window_move`, `cul_window_resize`, `cul://windows`, `cul://terminals`, `cul://tree/{{ref}}`) over stdio (`mcp>=2` with automatic desktop session env recovery and graceful AT-SPI fallback), {st['cli_cmds']} CLI commands, authenticated HTTP adapter, `.claude-plugin` manifest, and shell skill prompt.
+- Identity-proof accessibility snapshot refs (`@sid:eN`) via AT-SPI (Linux), UI Automation (Windows), and AX (macOS preview), with 3 ms fast-path lookup, `STALE_REF` / `AMBIGUOUS_TARGET` safety checks, password masking, readback verification, tree spilling/pagination, and cache invalidation after `click` / `scroll`.
+- Background input channels (`delivery="background"`): KDE/GNOME virtual tablet pen/touchscreen without stealing the user's pointer, CDP DevTools, and Hyprland `send_key_state`.
 - `drag` supports configurable `button` (`left` / `right` / `middle`) and `steps` across CLI, HTTP, and MCP adapters.
-- ~0.1 s per-monitor PipeWire screenshots (`--region`, `--screen`) with `--from-shot` coordinate mapping when apps publish no UI tree.
+- ~0.1 s per-monitor PipeWire screenshots (`--region`, `--screen`, JPEG/byte-bounded, cursor hiding during capture) with `--from-shot` coordinate mapping when apps publish no UI tree.
 - Batched execution (`do ... --after`) returning `+` / `-` / `~` UI diffs to reduce model turns.
-- Read and write directly to open terminals (Konsole D-Bus, tmux, Windows consoles, Terminal.app, iTerm2).
+- Read and write directly to open terminals (Konsole D-Bus, tmux, kitty, wezterm, GNU screen with `/proc` TTY enrichment, Windows consoles, Terminal.app, iTerm2).
 - Parallel `--agent NAME` mode with per-agent daemons, distinct visible cursors, and validated serialized input leasing (`CUL_LEASE_TIMEOUT`).
-- Verified across {st['suites']} test suites (31 offline headless CI suites on Python 3.11–3.13 + isolated Wayland/KWin, X11/Xvfb, headless Sway, headless GNOME, and Wine sandboxes) spanning {st['py_lines']} lines of Python.
+- Verified across {st['suites']} test suites (36 offline headless CI suites on Python 3.11–3.13 + isolated Wayland/KWin, X11/Xvfb, headless Sway, headless GNOME, and Wine sandboxes) spanning {st['py_lines']} lines of Python.
 
 ## Platforms & Compositors
-- Linux: KDE Plasma 6 (Wayland RemoteDesktop/ScreenCast portal + KWin), GNOME Shell 48, Sway, Hyprland, X11 (XTEST, EWMH)
+- Linux: KDE Plasma 6 (Wayland RemoteDesktop/ScreenCast portal + KWin), GNOME Shell 48 (bundled Shell extension + AT-SPI), Sway, Hyprland, i3, niri, labwc, X11 (XTEST, EWMH)
 - Windows: Win32, SendInput, GDI, UI Automation (tested under Wine 10)
 - macOS: Quartz CGEvent, CGWindowList, Accessibility AX (preview)
 """)

@@ -217,6 +217,32 @@ class X11:
         self.d.sync()
         return True
 
+    def _parse_wid(self, wid: str) -> int:
+        try:
+            return int(wid, 16) if wid.lower().startswith("0x") else int(wid)
+        except ValueError:
+            raise ValueError(f"geçersiz X pencere kimliği: {wid}")
+
+    def move_window(self, wid: str, x: int, y: int) -> bool:
+        num = self._parse_wid(wid)
+        if num not in self._client_ids():
+            return False
+        win = self.d.create_resource_object("window", num)
+        win.configure(x=int(x), y=int(y))
+        self.d.sync()
+        return True
+
+    def resize_window(self, wid: str, w: int, h: int) -> bool:
+        if int(w) <= 0 or int(h) <= 0:
+            raise ValueError(f"geçersiz pencere boyutu: {w}x{h}")
+        num = self._parse_wid(wid)
+        if num not in self._client_ids():
+            return False
+        win = self.d.create_resource_object("window", num)
+        win.configure(width=int(w), height=int(h))
+        self.d.sync()
+        return True
+
     # ------------------------------------------------------------- giriş
     def pointer_pos(self) -> tuple[int, int]:
         p = self.root.query_pointer()

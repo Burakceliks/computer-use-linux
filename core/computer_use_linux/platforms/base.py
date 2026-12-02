@@ -53,6 +53,7 @@ class WinInfo:
     h: int
     active: bool = False
     minimized: bool = False
+    terminal: Optional[dict] = None
 
 
 @dataclass
@@ -112,6 +113,14 @@ class Desktop(ABC):
     @abstractmethod
     def window_action(self, wid: str, action: str) -> bool:
         """activate | close | minimize. Pencere yoksa False."""
+
+    def move_window(self, wid: str, x: int, y: int) -> bool:
+        """Pencereyi ekran koordinatına (x, y) taşı."""
+        raise Unsupported(f"{self.name}: pencere taşıma desteklenmiyor")
+
+    def resize_window(self, wid: str, w: int, h: int) -> bool:
+        """Pencereyi (w, h) boyutuna yeniden boyutlandır."""
+        raise Unsupported(f"{self.name}: pencere boyutlandırma desteklenmiyor")
 
     def screens(self) -> list[dict]:
         """Ekranlar (monitörler): [{name, x, y, w, h}] — ekran koordinatında.

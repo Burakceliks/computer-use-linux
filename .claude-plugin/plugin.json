@@ -1,0 +1,22 @@
+{
+  "name": "computer-use-linux",
+  "version": "0.8.0",
+  "description": "See and control this desktop (Linux KDE/GNOME/Hyprland/Sway/niri/labwc/i3/X11, Windows, macOS) and open terminals (Konsole, tmux, kitty, wezterm, screen) over MCP and CLI.",
+  "author": {
+    "name": "m3lonxd",
+    "url": "https://github.com/m3lonxd"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/m3lonxd/computer-use-linux",
+  "skills": [
+    "adapters/skill"
+  ],
+  "mcpServers": {
+    "computer-use-linux": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/adapters/mcp/server.py"
+      ]
+    }
+  }
+}

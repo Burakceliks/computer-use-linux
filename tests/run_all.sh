@@ -55,6 +55,11 @@ run "HTTP sınır durumları (birim)" env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_
 run "KWin mantığı (birim)"         env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_kwin_logic.py
 run "kurulum betikleri (sözdizim)" env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_install_script.py
 run "MCP sunucusu (birim)"         env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_mcp_server.py
+run "AT-SPI sertleştirme (birim)"      env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_atspi_hardening.py
+run "ek bileşimciler (birim)"          env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_compositors_extra.py
+run "ek terminaller (birim)"           env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_terminals_extra.py
+run "arka plan girdi (birim)"          env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_background_input.py
+run "ekran görüntüsü ve imleç (birim)" env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python3 tests/test_screenshot_and_cursor_hide.py
 run "gerçek GNOME — başsız"    tests/gnome_sandbox.sh python3 tests/test_gnome_sandbox.py
 run "Electron — sandbox"        tests/sandbox.sh bash -c 'cd tests && python3 test_electron_sandbox.py'
 echo; [[ $fail -eq 0 ]] && echo "TÜMÜ GEÇTİ" || echo "BAŞARISIZ TEST VAR"

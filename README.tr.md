@@ -16,14 +16,14 @@
 <p align="center"><a href="./README.md">English</a> · <strong>Türkçe</strong> · <a href="https://computeruselinux.vercel.app/">English site</a> · <a href="https://computeruselinux.vercel.app/tr/">Türkçe site</a></p>
 
 Bir AI ajanına masaüstünü ve üzerinde açık terminalleri **görme ve
-kullanma** yetkisi verir. Linux'ta doğdu (KDE, GNOME, X11, Sway, Hyprland);
+kullanma** yetkisi verir. Linux'ta doğdu (KDE, GNOME, X11, Sway, Hyprland, niri, labwc, i3);
 aynı komutlar Windows ve macOS'ta da çalışır. Ajan kabuk komutu
 çalıştırabiliyorsa yeter: Claude Code, Codex, Aider, opencode, kendi betiğin ya da tool-calling'i olmayan bir
 yerel model.
 
 - **0,1 sn PipeWire ekran görüntüsü + 3 ms kimlik kanıtlı ref'ler** — önce AT-SPI / UIA / AX ağacını okur; kör koordinat tıklaması yerine bayat veya belirsiz hedefleri (`STALE_REF`, `AMBIGUOUS_TARGET`) reddeder.
 - **Toplu adım + `--after` farkları (`do`)** — tık → doldur → bekle adımlarını tek çağrıda birleştirir, yalnız `+` / `-` / `~` arayüz farkını döndürür; model turunu ve token maliyetini azaltır.
-- **Canlı terminal kontrolü** — GUI uygulamalarının yanında açık `Konsole`, `tmux`, `Terminal.app`, `iTerm2` ve Windows konsol oturumlarını doğrudan okur ve komut yazar.
+- **Canlı terminal kontrolü** — GUI uygulamalarının yanında açık `Konsole`, `tmux`, `kitty`, `wezterm`, `screen`, `Terminal.app`, `iTerm2` ve Windows konsol oturumlarını doğrudan okur ve komut yazar.
 - **Görünür imleçli paralel ajanlar (`--agent AD`)** — her ajan kendi servisini, ayrı renkte click-through imlecini ve sıralı girdi kirasını alır; senin farene dokunmaz.
 
 <p align="center">
@@ -51,12 +51,12 @@ $ computer-use-linux type "Merhaba dünya — ğüşıöç"
 
 | | Linux | Windows | macOS |
 |---|---|---|---|
-| **Ekrandaki her pencere** — başlık, uygulama, konum; öne getir, küçült, kapat | KWin · hyprctl · swaymsg · EWMH | EnumWindows | CGWindowList + AX |
-| **Gerçek fare** — tık, sağ/çift tık, kaydırma, sürükleme; imleç yerine döner | XTEST · RemoteDesktop portalı · Sway IPC | SendInput | CGEvent |
+| **Ekrandaki her pencere** — başlık, uygulama, konum; öne getir, küçült, kapat | KWin · GNOME eklentisi · hyprctl · swaymsg · i3 · niri · labwc · EWMH | EnumWindows | CGWindowList + AX |
+| **Gerçek fare** — tık, sağ/çift tık, kaydırma, sürükleme; imleç yerine döner | XTEST · RemoteDesktop portalı · sanal kalem · Sway IPC | SendInput | CGEvent |
 | **Gerçek klavye** — kısayollar, her dilde metin | XTEST · portal + pano · wtype | SendInput (Unicode) | CGEvent (Unicode) |
 | **Butona adıyla basma** — fare hiç oynamaz | AT-SPI | UI Automation | Accessibility (AX) |
 | **Electron/Chromium'u ağacı açık başlatma** — `computer-use-linux launch` | bayrak + ortam | bayrak | bayrak |
-| **Açık terminaller** — başka bir ajanın, ssh'ın, build'in ekranını oku; ona yaz | Konsole D-Bus, tmux | konsol tamponu (AttachConsole) | Terminal.app, iTerm2, tmux |
+| **Açık terminaller** — başka bir ajanın, ssh'ın, build'in ekranını oku; ona yaz | Konsole D-Bus, tmux, kitty, wezterm, screen | konsol tamponu (AttachConsole) | Terminal.app, iTerm2, tmux |
 | **Kendi terminali** — komut çalıştır, çıktıyı al | tmux / PTY | cmd.exe | tmux / PTY |
 | **Görünür ajan imleci** — ajan nerede çalışıyor gör; senin farene dokunmaz, tıklamayı engellemez | X11/XWayland pencere · imleç teman | katmanlı pencere · sistem oku | NSWindow · sistem oku |
 | **Ekran görüntüsü** — ~0,1 sn; etkin monitör, tek pencere ya da bölge (`--screen`, `--region`); görüntü koordinatıyla tıkla | PipeWire yayını (her monitör ayrı) · spectacle · grim · Xlib | GDI | screencapture |
@@ -193,7 +193,8 @@ Tüm sistem bağımlılıkları: [docs/DEPENDENCIES.tr.md](docs/DEPENDENCIES.tr.
 | Ajan | Bağlantı |
 |---|---|
 | Kabuk çalıştıran her harness | `computer-use-linux skill` çıktısını sistem talimatına ekle |
-| MCP istemcisi (Claude Code, Claude Desktop, Cursor) | `claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp` — 32 araç (`cul_batch` dahil; eski `computer_use_linux_click*` adları `cul_click*` için takma ad) + canlı kaynaklar (`cul://windows`, `cul://terminals`, `cul://tree/{ref}`), ekran görüntüsü görsel olarak döner |
+| MCP istemcisi (Claude Code, Claude Desktop, Cursor) | `claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp` — `ToolAnnotations` destekli 36 araç (`cul_batch`, `cul_move`, `cul_tree_page`, `cul_window_move`, `cul_window_resize`; eski `computer_use_linux_click*` adları `cul_click*` için takma ad) + canlı kaynaklar (`cul://windows`, `cul://terminals`, `cul://tree/{ref}`), ekran görüntüsü görsel olarak döner |
+| Claude Code eklentisi | Beceri ve MCP sunucusunu tek seferde kaydetmek için paket içi [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) manifestini ekle |
 | HTTP konuşan uzak ajan | `CUL_TOKEN=… computer-use-linux-http --port 8788` ya da servis olarak: `deploy/install-service.sh` |
 | Tool-calling'i olmayan model | `computer-use-linux-agent --model-cmd "ollama run qwen2.5" --goal "…"` |
 
@@ -275,8 +276,7 @@ erişilebilirlik okuması onaylar.
 
 ## Sınırlar
 
-- Linux: KDE Plasma 6 Wayland gerçek masaüstünde, X11 Xvfb içinde, Sway 1.10 başsız
-  gerçek bileşimcide, Hyprland sahte IPC ile test edildi. GNOME'da pencere listesi yalnızca AT-SPI'ye düşer.
+- Linux: KDE Plasma 6 Wayland gerçek masaüstünde, X11 Xvfb içinde, Sway 1.10 ve GNOME Shell 48 başsız gerçek bileşimcilerde, Hyprland, `i3`, `niri` ve `labwc` ise sahte IPC ile test edildi. GNOME'da paket içi Shell eklentisi (`computer-use-linux setup-gnome`) yerel pencere yönetimi ve sanal kalem ile arka plan girdisi açar (kurulu değilse AT-SPI'ye düşer).
 - Windows: Wine 10 üzerinde test edildi; gerçek Windows 10/11'de doğrulanmadı.
   Wine'ın UI Automation'ı denetim ağacını gezemediği için isimle tıklama
   Wine'da sınanamadı. Yönetici olarak çalışan pencerelere yalnızca yönetici

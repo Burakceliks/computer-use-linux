@@ -1,7 +1,8 @@
 """Anlık görüntü (snapshot) ref'leri ve katı yeniden tanıma.
 
-Fikir agent-desktop'tan (vercel-labs/agent-desktop, Apache-2.0) uyarlandı;
-kod bu proje için yeniden yazıldı:
+Fikirler agent-desktop (vercel-labs/agent-desktop, Apache-2.0) ve
+agent-sh/computer-use-linux (MIT, tree spill & cached snapshot search)
+projelerinden uyarlanmıştır; kod bu proje için Python'da yeniden yazıldı:
 
 * Bir pencerenin ağacı okunduğunda her eyleme açık öğeye kısa bir ref verilir
   ve ref, okumanın kimliğiyle nitelenir: ``@s7k2m9qx:e5``. Çıplak ``e5`` kabul
@@ -171,10 +172,11 @@ class Snapshot:
     created: float = field(default_factory=time.time)
     refs: dict[str, str] = field(default_factory=dict)   # backend ref → @sid:eN
 
-    def render(self, interactive: bool = False, subtree: Optional[Element] = None) -> str:
+    def render(self, interactive: bool = False, subtree: Optional[Element] = None,
+               detail: str = "compact") -> str:
         node = subtree or self.root
         head = f"# anlık görüntü @{self.sid} — {self.window.title or self.window.app or self.window.ref}"
-        return head + "\n" + node.render(refs=self.refs, interactive=interactive)
+        return head + "\n" + node.render(refs=self.refs, interactive=interactive, detail=detail)
 
 
 def store_dir() -> str:
@@ -204,10 +206,49 @@ def _prune(d: str) -> None:
     except OSError:
         return
     for f in files[:-_KEEP]:
-        try:
-            os.remove(f)
-        except OSError:
-            pass
+        for target in (f, f[:-5] + ".tree.txt"):
+            try:
+                os.remove(target)
+            except OSError:
+                pass
+
+
+def _flatten_nodes(root: Element, refs: dict[str, str], limit: int = 5000) -> list[dict]:
+    """Tam ağacı arama/sayfalama (tree_page) için düzleştir."""
+    out: list[dict] = []
+
+    def visit(node: Element, parent_idx: Optional[int]) -> None:
+        if len(out) >= limit:
+            return
+        if parent_idx is not None and node.is_wrapper() and node.ref not in refs:
+            for c in node.children:
+                visit(c, parent_idx)
+            return
+        idx = len(out)
+        rec = {
+            "idx": idx,
+            "parent": parent_idx,
+            "role": node.role.value,
+            "name": node.name,
+        }
+        if node.ref in refs:
+            rec["ref"] = refs[node.ref]
+        if node.value and not node.secret:
+            rec["value"] = node.value[:120]
+        if node.actions:
+            rec["actions"] = list(node.actions)
+        if node.focused:
+            rec["focused"] = True
+        if not node.enabled:
+            rec["enabled"] = False
+        if node.secret:
+            rec["secret"] = True
+        out.append(rec)
+        for c in node.children:
+            visit(c, idx)
+
+    visit(root, None)
+    return out
 
 
 def window_identity(root: Element, windows: list[Window]) -> WindowIdentity:
@@ -235,17 +276,117 @@ def take(root: Element, windows: list[Window]) -> Snapshot:
             "role": k[0], "name": k[1], "ancestors": [list(a) for a in k[2]],
             "dup_index": dup, "dup_count": len(groups[k]),
             "bounds": list(node.bounds) if node.bounds else None,
-            "value": (node.value or "")[:60],        # kimlik değil: `after` farkı için
+            "value": "" if node.secret else (node.value or "")[:60],  # kimlik değil: `after` farkı için
         }
         refs[node.ref] = f"@{sid}:{eid}"
+    nodes = _flatten_nodes(root, refs)
     snap = Snapshot(sid=sid, window=ident, entries=entries, root=root, refs=refs)
     tmp = os.path.join(d, f".{sid}.tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"sid": sid, "created": snap.created, "window": ident.to_dict(),
-                   "entries": entries}, f, ensure_ascii=False)
+                   "entries": entries, "nodes": nodes}, f, ensure_ascii=False)
     os.replace(tmp, os.path.join(d, f"{sid}.json"))
     _prune(d)
     return snap
+
+
+def spill_tree(sid: str, rendered: str, max_bytes: int) -> tuple[str, Optional[dict]]:
+    """Ağaç çıktısı max_bytes sınırını aşarsa (veya max_bytes == 0 ise) tam
+    metni özel 0600 dosyaya dök ve satır sınırından kırpılmış metni + metadata döndür."""
+    raw = rendered.encode("utf-8")
+    if max_bytes > 0 and len(raw) <= max_bytes:
+        return rendered, None
+    d = store_dir()
+    path = os.path.join(d, f"{sid}.tree.txt")
+    tmp = os.path.join(d, f".{sid}.tree.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(rendered)
+    os.replace(tmp, path)
+    lines = rendered.splitlines()
+    if max_bytes == 0:
+        head = lines[0] if lines else f"# anlık görüntü @{sid}"
+        footer = (f"\n# ağaç önbellekte @{sid} ({len(lines)} satır, {len(raw)} bayt) — "
+                  f"tam dosya: {path} | aramak için: tree-page @{sid}")
+        return head + footer, {"path": path, "bytes": len(raw),
+                               "total_lines": len(lines), "inline_lines": 1}
+    budget = max(256, max_bytes - 220)
+    kept: list[str] = []
+    used = 0
+    for ln in lines:
+        add = len(ln.encode("utf-8")) + 1
+        if kept and used + add > budget:
+            break
+        kept.append(ln)
+        used += add
+    footer = (f"\n# … ağaç {max_bytes} bayt sınırında kırpıldı ({len(kept)}/{len(lines)} satır, "
+              f"toplam {len(raw)} bayt) — tam dosya: {path} | arama: tree-page @{sid}")
+    return "\n".join(kept) + footer, {"path": path, "bytes": len(raw),
+                                       "total_lines": len(lines), "inline_lines": len(kept)}
+
+
+def search_snapshot(snapshot_id: str, query: str = "", role: str = "",
+                    within: str = "", offset: int = 0, limit: int = 80,
+                    interactive_only: bool = False) -> dict:
+    """Önbellekteki anlık görüntüyü AT-SPI'ye tekrar gitmeden ara/sayfala."""
+    sid = (snapshot_id or "").lstrip("@").split(":", 1)[0]
+    if not sid:
+        raise InvalidRef(f"geçersiz snapshot_id: {snapshot_id!r}")
+    data = load(sid)
+    nodes = data.get("nodes") or []
+    allowed: Optional[set[int]] = None
+    if within:
+        wref = within.strip()
+        if wref.startswith("e") and wref[1:].isdigit():
+            wref = f"@{sid}:{wref}"
+        elif not wref.startswith("@") and not wref.isdigit():
+            wref = "@" + wref
+        root_idx: Optional[int] = None
+        if wref.isdigit():
+            idx_num = int(wref)
+            if any(n.get("idx") == idx_num for n in nodes):
+                root_idx = idx_num
+        else:
+            if ":" in wref and wref.lstrip("@").split(":", 1)[0] != sid:
+                raise InvalidRef(f"within ref'i {sid} anlık görüntüsüne ait değil: {within!r}")
+            for n in nodes:
+                if n.get("ref") == wref:
+                    root_idx = n["idx"]
+                    break
+        if root_idx is None:
+            raise StaleRef(f"@{sid} içinde '{within}' düğümü bulunamadı", snapshot=sid)
+        allowed = {root_idx}
+        for n in nodes:
+            if n.get("parent") in allowed:
+                allowed.add(n["idx"])
+    q = (query or "").strip().lower()
+    want_role = (role or "").strip().lower()
+    hits: list[dict] = []
+    for n in nodes:
+        if allowed is not None and n.get("idx") not in allowed:
+            continue
+        if interactive_only and not n.get("ref"):
+            continue
+        if want_role and n.get("role", "").lower() != want_role:
+            continue
+        if q:
+            hay_name = (n.get("name") or "").lower()
+            hay_val = (n.get("value") or "").lower()
+            if q not in hay_name and q not in hay_val:
+                continue
+        hits.append(n)
+    off = max(0, int(offset))
+    lim = max(1, min(int(limit), 500))
+    page = hits[off:off + lim]
+    return {
+        "snapshot": sid,
+        "total": len(hits),
+        "offset": off,
+        "limit": lim,
+        "has_more": off + lim < len(hits),
+        "nodes": page,
+    }
 
 
 def load(sid: str) -> dict:

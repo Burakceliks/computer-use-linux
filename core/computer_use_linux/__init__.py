@@ -9,7 +9,7 @@ gibi yan süreçler `computer_use_linux.agent_cursor` vb. içe aktarınca ağır
 """
 from typing import TYPE_CHECKING
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 __all__ = [
     "ComputerUseLinux", "Element", "Window", "Screenshot", "CommandResult",
     "Capability", "Role", "Action", "__version__",

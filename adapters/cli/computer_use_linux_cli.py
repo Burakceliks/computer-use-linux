@@ -171,6 +171,19 @@ def cmd_windows(nr, a) -> None:
 
 
 def cmd_window(nr, a) -> None:
+    if a.action in ("move", "resize"):
+        if len(a.coords) != 2:
+            raise ValueError(f"kullanım: window REF {a.action} "
+                             + ("X Y" if a.action == "move" else "W H"))
+        x, y = a.coords
+        ok = nr.window_move(a.ref, x, y) if a.action == "move" else nr.window_resize(a.ref, x, y)
+        _out({"ok": ok, "ref": a.ref, "action": a.action, "coords": [x, y]}, a.json,
+             f"{a.action}: {'tamam' if ok else 'pencere bulunamadı'}")
+        if not ok:
+            raise SystemExit(1)
+        return
+    if getattr(a, "coords", None):
+        raise ValueError(f"'{a.action}' fazladan koordinat almaz")
     ok = nr.window_action(a.ref, a.action)
     _out({"ok": ok, "ref": a.ref, "action": a.action}, a.json,
          f"{a.action}: {'tamam' if ok else 'pencere bulunamadı'}")
@@ -181,7 +194,12 @@ def cmd_window(nr, a) -> None:
 def cmd_tree(nr, a) -> None:
     ref = a.window
     try:
-        txt = nr.tree(ref, interactive=a.interactive, root=a.root)
+        kwargs = {"interactive": a.interactive, "root": a.root}
+        if a.max_bytes is not None:
+            kwargs["max_bytes"] = a.max_bytes
+        if a.detail != "compact":
+            kwargs["detail"] = a.detail
+        txt = nr.tree(ref, **kwargs)
     except Exception as e:
         code = getattr(e, "code", None)
         _out({"error": str(e), **({"code": code} if code else {})}, a.json, f"hata: {e}")
@@ -190,6 +208,31 @@ def cmd_tree(nr, a) -> None:
         print(json.dumps({"window": ref, "tree": txt}, **_jfmt()))
     else:
         print(txt)
+
+
+def cmd_tree_page(nr, a) -> None:
+    res = nr.tree_page(
+        a.snapshot_id, query=a.query or "", role=a.role or "",
+        within=a.within or "", offset=a.offset, limit=a.limit,
+        interactive_only=a.interactive,
+    )
+    if a.json:
+        _out(res, True)
+        return
+    lines = [f"# @{res['snapshot']} ({len(res['nodes'])}/{res['total']} düğüm, ofset {res['offset']})"]
+    for n in res["nodes"]:
+        r = f"  ref={n['ref']}" if n.get("ref") else ""
+        v = f"  = {n['value']!r}" if n.get("value") else ""
+        lines.append(f"[{n['role']}] {n.get('name','')}{v}{r}")
+    print("\n".join(lines))
+
+
+def cmd_setup_gnome(nr, a) -> None:
+    from computer_use_linux.platforms.gnome_ext import install_extension
+    ok, msg = install_extension()
+    _out({"ok": ok, "detail": msg}, a.json, f"{'✓' if ok else '✗'} {msg}")
+    if not ok:
+        raise SystemExit(1)
 
 
 def cmd_launch(nr, a) -> None:
@@ -227,9 +270,15 @@ def cmd_click(nr, a) -> None:
     if len(a.target) == 2 and all(_NUM.match(x) for x in a.target):
         # ondalık da kabul (MCP/HTTP ile aynı; ölçekli görüntüden gelen koordinat)
         x, y = nr.screen_point(float(a.target[0]), float(a.target[1]), a.from_shot)
-        nr.click_at(x, y, button=btn, count=2 if a.double else 1,
-                    restore_pointer=not a.keep_pointer)
-        _out({"ok": True, "x": x, "y": y, "button": btn}, a.json, f"tıklandı ({x},{y})")
+        kw = {"button": btn, "count": 2 if a.double else 1, "restore_pointer": not a.keep_pointer}
+        if getattr(a, "delivery", "focus") != "focus":
+            kw["delivery"] = a.delivery
+        nr.click_at(x, y, **kw)
+        out = {"ok": True, "x": x, "y": y, "button": btn}
+        warn = getattr(nr, "last_point_warning", None)
+        if isinstance(warn, str) and warn:
+            out["warning"] = warn
+        _out(out, a.json, f"tıklandı ({x},{y})" + (f" [uyarı: {warn}]" if isinstance(warn, str) and warn else ""))
         return
     if len(a.target) != 1:
         raise ValueError("kullanım: click REF  |  click X Y")
@@ -271,7 +320,10 @@ def cmd_move(nr, a) -> None:
 
 def cmd_scroll(nr, a) -> None:
     at = nr.screen_point(a.at[0], a.at[1], a.from_shot) if a.at else None
-    nr.scroll(a.steps, a.horizontal, at=at)
+    kw = {"at": at}
+    if getattr(a, "delivery", "focus") != "focus":
+        kw["delivery"] = a.delivery
+    nr.scroll(a.steps, a.horizontal, **kw)
     _out({"ok": True, "steps": a.steps}, a.json, f"kaydırıldı ({a.steps})")
 
 
@@ -279,7 +331,10 @@ def cmd_drag(nr, a) -> None:
     x1, y1 = nr.screen_point(a.x1, a.y1, a.from_shot)
     x2, y2 = nr.screen_point(a.x2, a.y2, a.from_shot)
     btn = a.button or ("right" if a.right else "middle" if a.middle else "left")
-    nr.drag(x1, y1, x2, y2, button=btn, steps=a.steps)
+    kw = {"button": btn, "steps": a.steps}
+    if getattr(a, "delivery", "focus") != "focus":
+        kw["delivery"] = a.delivery
+    nr.drag(x1, y1, x2, y2, **kw)
     _out({"ok": True}, a.json, f"sürüklendi ({x1},{y1}) → ({x2},{y2})")
 
 
@@ -291,14 +346,20 @@ def cmd_set_text(nr, a) -> None:
 
 
 def cmd_key(nr, a) -> None:
-    ok = nr.key(a.combo, window_ref=a.window)
+    kw = {"window_ref": a.window}
+    if getattr(a, "delivery", "focus") != "focus" or getattr(a, "browser_tab", None) or getattr(a, "ref", None):
+        kw.update({"delivery": a.delivery, "browser_tab": a.browser_tab, "ref": a.ref})
+    ok = nr.key(a.combo, **kw)
     _out({"ok": ok, "combo": a.combo}, a.json, "gönderildi" if ok else "gönderilemedi")
     if not ok:
         raise SystemExit(1)
 
 
 def cmd_type(nr, a) -> None:
-    ok = nr.type_text(a.text, window_ref=a.window)
+    kw = {"window_ref": a.window}
+    if getattr(a, "delivery", "focus") != "focus" or getattr(a, "browser_tab", None) or getattr(a, "ref", None):
+        kw.update({"delivery": a.delivery, "browser_tab": a.browser_tab, "ref": a.ref})
+    ok = nr.type_text(a.text, **kw)
     _out({"ok": ok}, a.json, "yazıldı" if ok else "yazılamadı")
     if not ok:
         raise SystemExit(1)
@@ -380,8 +441,17 @@ def cmd_screenshot(nr, a) -> None:
         # varsayılan: etkin pencerenin ekranı — çoklu monitörde tüm masaüstünü
         # küçültmek yazıyı okunmaz yapar
         screen = os.environ.get("CUL_SHOT_SCREEN", "active")
-    s = nr.screenshot(a.path, window_ref=a.window, max_width=mw, screen=screen,
-                      region=tuple(a.region) if a.region else None)
+    kw = {"window_ref": a.window, "max_width": mw, "screen": screen,
+          "region": tuple(a.region) if a.region else None}
+    if getattr(a, "format", "png") != "png":
+        kw["fmt"] = a.format
+    if getattr(a, "quality", 85) != 85:
+        kw["quality"] = a.quality
+    if getattr(a, "max_bytes", 0):
+        kw["max_bytes"] = a.max_bytes
+    if getattr(a, "save", None):
+        kw["save_path"] = a.save
+    s = nr.screenshot(a.path, **kw)
     note = ""
     if s.scale != 1.0 or s.origin != (0, 0):
         note = (f"\ngörüntü ölçeği {s.scale:.4f}, orijin {s.origin}: görüntüdeki noktaya "
@@ -625,13 +695,16 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("setup", help="ilk kurulum (erişilebilirlik + izin)").set_defaults(fn=cmd_setup)
+    sub.add_parser("setup-gnome", help="GNOME Shell pencere eklentisini kur/etkinleştir").set_defaults(fn=cmd_setup_gnome)
     sub.add_parser("caps", help="yetenekleri göster").set_defaults(fn=cmd_caps)
     o = sub.add_parser("observe", help="tam durum anlık görüntüsü")
     o.add_argument("--window", default=None)
     o.set_defaults(fn=cmd_observe)
     sub.add_parser("windows", help="pencereleri listele").set_defaults(fn=cmd_windows)
     wa = sub.add_parser("window", help="pencere eylemi")
-    wa.add_argument("ref"); wa.add_argument("action", choices=["activate", "close", "minimize"])
+    wa.add_argument("ref")
+    wa.add_argument("action", choices=["activate", "close", "minimize", "move", "resize"])
+    wa.add_argument("coords", nargs="*", type=int, help="move X Y veya resize W H")
     _add_after(wa)
     wa.set_defaults(fn=cmd_window)
     la = sub.add_parser("launch", help="programı erişilebilirlik açık başlat (Electron dahil)")
@@ -644,7 +717,18 @@ def build_parser() -> argparse.ArgumentParser:
                    help="yalnız eyleme açık öğeler ve ataları")
     t.add_argument("--root", default=None,
                    help="yalnız bu ref'in alt ağacı (@s…:eN; yoğun uygulamada bölgeye in)")
+    t.add_argument("--max-bytes", type=int, default=None, help="satır içi bayt sınırı (tamamı dosyaya dökülür)")
+    t.add_argument("--detail", choices=["minimal", "compact", "full"], default="compact")
     t.set_defaults(fn=cmd_tree)
+    tp = sub.add_parser("tree-page", help="önbellekteki anlık görüntüyü ara/sayfala")
+    tp.add_argument("snapshot_id")
+    tp.add_argument("--query", default="")
+    tp.add_argument("--role", default="")
+    tp.add_argument("--within", default="")
+    tp.add_argument("--offset", type=int, default=0)
+    tp.add_argument("--limit", type=int, default=80)
+    tp.add_argument("-i", "--interactive", action="store_true")
+    tp.set_defaults(fn=cmd_tree_page)
     f = sub.add_parser("find", help="öğe ara")
     f.add_argument("query")
     f.add_argument("--window", default=None)
@@ -658,6 +742,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="kullanıcının imlecini eski yerine geri koyma")
     c.add_argument("--from-shot", action="store_true",
                    help="X Y son ekran görüntüsündeki piksel (ölçek/kırpma otomatik çevrilir)")
+    c.add_argument("--delivery", choices=["focus", "background"], default="focus")
     _add_after(c)
     c.set_defaults(fn=cmd_click)
     ct = sub.add_parser("click-text", help="adıyla bul ve tıkla (tek okuma)")
@@ -681,6 +766,7 @@ def build_parser() -> argparse.ArgumentParser:
     scr.add_argument("--horizontal", type=int, default=0)
     scr.add_argument("--at", type=float, nargs=2, metavar=("X", "Y"))
     scr.add_argument("--from-shot", action="store_true", help="--at son ekran görüntüsündeki piksel")
+    scr.add_argument("--delivery", choices=["focus", "background"], default="focus")
     _add_after(scr)
     scr.set_defaults(fn=cmd_scroll)
     dr = sub.add_parser("drag", help="sürükle-bırak")
@@ -691,6 +777,7 @@ def build_parser() -> argparse.ArgumentParser:
     dr.add_argument("--button", choices=("left", "right", "middle"), default=None, help="fare düğmesi")
     dr.add_argument("--steps", type=int, default=12, help="ara adım sayısı (varsayılan 12)")
     dr.add_argument("--from-shot", action="store_true", help="koordinatlar son ekran görüntüsündeki piksel")
+    dr.add_argument("--delivery", choices=["focus", "background"], default="focus")
     _add_after(dr)
     dr.set_defaults(fn=cmd_drag)
     st = sub.add_parser("set-text", help="alana yaz")
@@ -701,12 +788,18 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("combo")
     k.add_argument("--window", default=None,
                    help="önce bu pencereyi öne al (win:{...}); paralel ajanlarda şart")
+    k.add_argument("--delivery", choices=["focus", "background"], default="focus")
+    k.add_argument("--browser-tab", default=None)
+    k.add_argument("--ref", default=None)
     _add_after(k)
     k.set_defaults(fn=cmd_key)
     ty = sub.add_parser("type", help="aktif pencereye yaz")
     ty.add_argument("text")
     ty.add_argument("--window", default=None,
                     help="önce bu pencereyi öne al (win:{...}); paralel ajanlarda şart")
+    ty.add_argument("--delivery", choices=["focus", "background"], default="focus")
+    ty.add_argument("--browser-tab", default=None)
+    ty.add_argument("--ref", default=None)
     _add_after(ty)
     ty.set_defaults(fn=cmd_type)
     sc = sub.add_parser("screenshot", help="ekran görüntüsü")
@@ -718,6 +811,10 @@ def build_parser() -> argparse.ArgumentParser:
                     help="active (varsayılan: etkin pencerenin ekranı) | all | ekran adı | sıra")
     sc.add_argument("--region", type=float, nargs=4, metavar=("X", "Y", "W", "H"),
                     default=None, help="yalnızca bu ekran dikdörtgeni (yakından bakmak için)")
+    sc.add_argument("--format", choices=["png", "jpeg", "jpg"], default="png")
+    sc.add_argument("--quality", type=int, default=85)
+    sc.add_argument("--max-bytes", type=int, default=0)
+    sc.add_argument("--save", default=None, help="atomik olarak yeni dosyaya kaydet")
     sc.set_defaults(fn=cmd_screenshot)
     d = sub.add_parser("do", help="birden çok adımı tek çağrıda çalıştır")
     d.add_argument("steps", nargs="+", help="her biri bir computer-use-linux komutu: 'click @s…:e4'")
@@ -931,14 +1028,15 @@ def _run_local(args, long_lived: bool = False) -> int:
 # bağlantıları, kanal yoklaması her seferinde baştan. Servis bunları sıcak tutar;
 # CLI ince istemci olur (çekirdeği hiç içe aktarmaz). İlk çağrı yerelde çalışır
 # ve servisi arka planda başlatır — kimse servis için beklemez.
-SERVICE_CMDS = {"caps", "observe", "windows", "window", "tree", "find", "click", "click-text",
-                "fill", "move", "scroll", "drag", "set-text", "key", "type", "screenshot",
-                "cursor", "cursor-hide", "point", "do", "wait", "sleep", "bench"}
+SERVICE_CMDS = {"caps", "observe", "windows", "window", "tree", "tree-page", "find",
+                "click", "click-text", "fill", "move", "scroll", "drag", "set-text",
+                "key", "type", "screenshot", "cursor", "cursor-hide", "point",
+                "do", "wait", "sleep", "bench"}
 # CUL_AGENT: her paralel ajanın kendi servisi olur — servis istekleri sırayla
 # işler; ortak servis bir ajanın `wait`/`sleep`/`do` beklemesinde diğerlerini durdururdu.
 _ENV_KEYS = ("DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XDG_CURRENT_DESKTOP",
-             "XDG_SESSION_TYPE", "SWAYSOCK", "HYPRLAND_INSTANCE_SIGNATURE", "CUL_HOME",
-             "CUL_AGENT")
+             "XDG_SESSION_TYPE", "SWAYSOCK", "HYPRLAND_INSTANCE_SIGNATURE", "NIRI_SOCKET",
+             "I3SOCK", "CUL_HOME", "CUL_AGENT", "CUL_DEVTOOLS", "CUL_HYPRLAND_BACKGROUND")
 
 
 def _service_wanted() -> bool:

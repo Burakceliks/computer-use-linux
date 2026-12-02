@@ -36,7 +36,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=c823d51fec">
 <script src="/assets/boot.js"></script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://github.com/m3lonxd#person", "name": "m3lon", "alternateName": ["m3lonxd"], "url": "https://github.com/m3lonxd", "sameAs": ["https://github.com/m3lonxd", "https://www.youtube.com/@m3lonxd", "https://x.com/m3lonxdx", "https://kick.com/m3lonxd", "https://computeruselinux.vercel.app", "https://zenbrowserlite.vercel.app", "https://nexguard.duckdns.org"]}, {"@type": "WebSite", "@id": "https://computeruselinux.vercel.app/#website", "name": "Computer Use Linux", "url": "https://computeruselinux.vercel.app/", "inLanguage": ["en", "tr"], "publisher": {"@id": "https://github.com/m3lonxd#person"}}, {"@type": "SoftwareApplication", "@id": "https://computeruselinux.vercel.app/#software", "name": "Computer Use Linux", "description": "Shell commands that let an AI agent see and use the desktop on Linux, Windows and macOS: every window, a real mouse and keyboard, controls by name, and the terminals already open on screen.", "softwareVersion": "0.7.0", "operatingSystem": "Linux, Windows, macOS", "applicationCategory": "DeveloperApplication", "license": "https://opensource.org/licenses/MIT", "codeRepository": "https://github.com/m3lonxd/computer-use-linux", "url": "https://computeruselinux.vercel.app/", "image": "https://computeruselinux.vercel.app/media/hero.jpg?v=3b4a35c852", "inLanguage": "en", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@id": "https://github.com/m3lonxd#person"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://github.com/m3lonxd#person", "name": "m3lon", "alternateName": ["m3lonxd"], "url": "https://github.com/m3lonxd", "sameAs": ["https://github.com/m3lonxd", "https://www.youtube.com/@m3lonxd", "https://x.com/m3lonxdx", "https://kick.com/m3lonxd", "https://computeruselinux.vercel.app", "https://zenbrowserlite.vercel.app", "https://nexguard.duckdns.org"]}, {"@type": "WebSite", "@id": "https://computeruselinux.vercel.app/#website", "name": "Computer Use Linux", "url": "https://computeruselinux.vercel.app/", "inLanguage": ["en", "tr"], "publisher": {"@id": "https://github.com/m3lonxd#person"}}, {"@type": "SoftwareApplication", "@id": "https://computeruselinux.vercel.app/#software", "name": "Computer Use Linux", "description": "Shell commands that let an AI agent see and use the desktop on Linux, Windows and macOS: every window, a real mouse and keyboard, controls by name, and the terminals already open on screen.", "softwareVersion": "0.8.0", "operatingSystem": "Linux, Windows, macOS", "applicationCategory": "DeveloperApplication", "license": "https://opensource.org/licenses/MIT", "codeRepository": "https://github.com/m3lonxd/computer-use-linux", "url": "https://computeruselinux.vercel.app/", "image": "https://computeruselinux.vercel.app/media/hero.jpg?v=3b4a35c852", "inLanguage": "en", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@id": "https://github.com/m3lonxd#person"}}]}</script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -117,7 +117,7 @@
             <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
               <span>Download</span>
-              <span class="btn-meta">v0.7.0 · zip · 403 KB</span>
+              <span class="btn-meta">v0.8.0 · zip · 403 KB</span>
             </a>
             <a class="btn btn-ghost" href="#replay" data-magnet>
               <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>
@@ -513,7 +513,7 @@ tıklandı
 
     <div class="pm-wrap" data-reveal>
       <p class="pm-dim">10 surfaces × 3 platforms</p>
-      <table class="pm"><caption class="sr">The channel each capability uses on Linux, Windows and macOS</caption><thead><tr><td><span class="pm-cap">Capability</span></td><th scope="col">Linux</th><th scope="col">Windows</th><th scope="col">macOS <span class="pv">Preview</span></th></tr></thead><tbody><tr><th scope="row">Every window on screen</th><td data-os="Linux"><span class="pm-ch">KWin · hyprctl · swaymsg · EWMH</span><small>GNOME: AT-SPI only</small></td><td data-os="Windows"><span class="pm-ch">EnumWindows</span></td><td data-os="macOS"><span class="pm-ch">CGWindowList + AX</span></td></tr><tr><th scope="row">Real mouse</th><td data-os="Linux"><span class="pm-ch">XTEST · RemoteDesktop portal · Sway IPC</span></td><td data-os="Windows"><span class="pm-ch">SendInput</span></td><td data-os="macOS"><span class="pm-ch">CGEvent</span></td></tr><tr><th scope="row">Real keyboard</th><td data-os="Linux"><span class="pm-ch">XTEST · portal + clipboard · wtype</span></td><td data-os="Windows"><span class="pm-ch">SendInput (Unicode)</span></td><td data-os="macOS"><span class="pm-ch">CGEvent (Unicode)</span></td></tr><tr><th scope="row">Press a button by name</th><td data-os="Linux"><span class="pm-ch">AT-SPI</span></td><td data-os="Windows"><span class="pm-ch">UI Automation</span><small>not exercised under Wine</small></td><td data-os="macOS"><span class="pm-ch">Accessibility (AX)</span></td></tr><tr><th scope="row">Electron and Chromium with their tree on</th><td data-os="Linux"><span class="pm-ch">flag + environment</span></td><td data-os="Windows"><span class="pm-ch">flag</span></td><td data-os="macOS"><span class="pm-ch">flag</span></td></tr><tr><th scope="row">Open terminals</th><td data-os="Linux"><span class="pm-ch">Konsole D-Bus, tmux</span></td><td data-os="Windows"><span class="pm-ch">console buffer (AttachConsole)</span></td><td data-os="macOS"><span class="pm-ch">Terminal.app, iTerm2, tmux</span></td></tr><tr><th scope="row">Its own terminal</th><td data-os="Linux"><span class="pm-ch">tmux / PTY</span></td><td data-os="Windows"><span class="pm-ch">cmd.exe</span></td><td data-os="macOS"><span class="pm-ch">tmux / PTY</span></td></tr><tr><th scope="row">Visible agent cursor</th><td data-os="Linux"><span class="pm-ch">X11/XWayland window · your cursor theme</span></td><td data-os="Windows"><span class="pm-ch">layered window · system arrow</span></td><td data-os="macOS"><span class="pm-ch">NSWindow · system arrow</span></td></tr><tr><th scope="row">Screenshots</th><td data-os="Linux"><span class="pm-ch">PipeWire stream (one per monitor) · spectacle · grim · Xlib</span></td><td data-os="Windows"><span class="pm-ch">GDI</span></td><td data-os="macOS"><span class="pm-ch">screencapture</span></td></tr><tr><th scope="row">Parallel agents</th><td data-os="Linux"><span class="pm-ch">Material Bibata cursors · own daemon</span></td><td data-os="Windows"><span class="pm-ch">layered window</span></td><td data-os="macOS"><span class="pm-ch">NSWindow</span></td></tr></tbody></table>
+      <table class="pm"><caption class="sr">The channel each capability uses on Linux, Windows and macOS</caption><thead><tr><td><span class="pm-cap">Capability</span></td><th scope="col">Linux</th><th scope="col">Windows</th><th scope="col">macOS <span class="pv">Preview</span></th></tr></thead><tbody><tr><th scope="row">Every window on screen</th><td data-os="Linux"><span class="pm-ch">KWin · GNOME ext · hyprctl · swaymsg · i3 · niri · labwc · EWMH</span><small>GNOME: AT-SPI only</small></td><td data-os="Windows"><span class="pm-ch">EnumWindows</span></td><td data-os="macOS"><span class="pm-ch">CGWindowList + AX</span></td></tr><tr><th scope="row">Real mouse</th><td data-os="Linux"><span class="pm-ch">XTEST · RemoteDesktop portal · virtual pen · Sway IPC</span></td><td data-os="Windows"><span class="pm-ch">SendInput</span></td><td data-os="macOS"><span class="pm-ch">CGEvent</span></td></tr><tr><th scope="row">Real keyboard</th><td data-os="Linux"><span class="pm-ch">XTEST · portal + clipboard · wtype</span></td><td data-os="Windows"><span class="pm-ch">SendInput (Unicode)</span></td><td data-os="macOS"><span class="pm-ch">CGEvent (Unicode)</span></td></tr><tr><th scope="row">Press a button by name</th><td data-os="Linux"><span class="pm-ch">AT-SPI</span></td><td data-os="Windows"><span class="pm-ch">UI Automation</span><small>not exercised under Wine</small></td><td data-os="macOS"><span class="pm-ch">Accessibility (AX)</span></td></tr><tr><th scope="row">Electron and Chromium with their tree on</th><td data-os="Linux"><span class="pm-ch">flag + environment</span></td><td data-os="Windows"><span class="pm-ch">flag</span></td><td data-os="macOS"><span class="pm-ch">flag</span></td></tr><tr><th scope="row">Open terminals</th><td data-os="Linux"><span class="pm-ch">Konsole D-Bus, tmux, kitty, wezterm, screen</span></td><td data-os="Windows"><span class="pm-ch">console buffer (AttachConsole)</span></td><td data-os="macOS"><span class="pm-ch">Terminal.app, iTerm2, tmux</span></td></tr><tr><th scope="row">Its own terminal</th><td data-os="Linux"><span class="pm-ch">tmux / PTY</span></td><td data-os="Windows"><span class="pm-ch">cmd.exe</span></td><td data-os="macOS"><span class="pm-ch">tmux / PTY</span></td></tr><tr><th scope="row">Visible agent cursor</th><td data-os="Linux"><span class="pm-ch">X11/XWayland window · your cursor theme</span></td><td data-os="Windows"><span class="pm-ch">layered window · system arrow</span></td><td data-os="macOS"><span class="pm-ch">NSWindow · system arrow</span></td></tr><tr><th scope="row">Screenshots</th><td data-os="Linux"><span class="pm-ch">PipeWire stream (one per monitor) · spectacle · grim · Xlib</span></td><td data-os="Windows"><span class="pm-ch">GDI</span></td><td data-os="macOS"><span class="pm-ch">screencapture</span></td></tr><tr><th scope="row">Parallel agents</th><td data-os="Linux"><span class="pm-ch">Material Bibata cursors · own daemon</span></td><td data-os="Windows"><span class="pm-ch">layered window</span></td><td data-os="macOS"><span class="pm-ch">NSWindow</span></td></tr></tbody></table>
       <p class="pm-src">Channels are read from the project README when this page is built.</p>
     </div>
   </div>
@@ -675,16 +675,16 @@ bash-5.2$</code></pre>
     <div class="sec-head" data-reveal>
       <span class="bignum" aria-hidden="true" data-parallax>10</span>
       <div><p class="kicker">Numbers</p><h2 id="numbers-h" class="big">By the numbers</h2></div>
-      <p>Counted from the v0.7.0 source every time this page is built. No estimates, no projections.</p>
+      <p>Counted from the v0.8.0 source every time this page is built. No estimates, no projections.</p>
     </div>
     <dl class="stats" data-stagger>
-      <div class="stat" data-reveal><dt>MCP tools</dt><dd data-count="32">32</dd></div>
-      <div class="stat" data-reveal><dt>CLI commands</dt><dd data-count="35">35</dd></div>
+      <div class="stat" data-reveal><dt>MCP tools</dt><dd data-count="35">35</dd></div>
+      <div class="stat" data-reveal><dt>CLI commands</dt><dd data-count="37">37</dd></div>
       <div class="stat" data-reveal><dt>ways to plug in: shell, MCP, HTTP, text loop</dt><dd data-count="4">4</dd></div>
       <div class="stat" data-reveal><dt>desktop surfaces it reaches</dt><dd data-count="10">10</dd></div>
       <div class="stat" data-reveal><dt>harness setups documented</dt><dd data-count="11">11</dd></div>
-      <div class="stat" data-reveal><dt>test suites, 5 of them in a throwaway desktop</dt><dd data-count="40">40</dd></div>
-      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="15684">15,684</dd></div>
+      <div class="stat" data-reveal><dt>test suites, 5 of them in a throwaway desktop</dt><dd data-count="45">45</dd></div>
+      <div class="stat stat-wide" data-reveal><dt>lines of Python, core and adapters</dt><dd data-count="19046">19,046</dd></div>
       <div class="stat stat-zero" data-reveal><dt>root or admin rights needed</dt><dd data-count="0">0</dd></div>
     </dl>
   </div>
@@ -728,12 +728,12 @@ bash-5.2$</code></pre>
     </div>
     <div class="track">
       <div class="track-col" data-reveal>
-        <h3 class="track-h"><svg class="ico" aria-hidden="true"><use href="#i-yes"/></svg>In v0.7.0 today</h3>
+        <h3 class="track-h"><svg class="ico" aria-hidden="true"><use href="#i-yes"/></svg>In v0.8.0 today</h3>
         <ul class="track-list done" data-stagger>
           <li data-reveal>KDE Plasma: every window through KWin scripting, mouse and keyboard through the RemoteDesktop portal, approved once</li>
           <li data-reveal>X11 (XTEST, EWMH), Sway and Hyprland (their own IPC) behind the same commands; on Sway the mouse needs no extra package</li>
           <li data-reveal>Reading and typing into open Konsole tabs and tmux panes</li>
-          <li data-reveal>32 MCP tools, 35 CLI commands, an HTTP API and a text loop for models without tool calling</li>
+          <li data-reveal>35 MCP tools, 37 CLI commands, an HTTP API and a text loop for models without tool calling</li>
           <li data-reveal>Windows: Win32 windows, Unicode input through SendInput, GDI screenshots, UI Automation, reading and typing into open consoles</li>
           <li data-reveal>macOS preview: Quartz input, CGWindowList windows, the accessibility tree, Terminal.app, iTerm2 and tmux</li>
           <li data-reveal>Electron and Chromium apps by name: <code>computer-use-linux launch vesktop</code> starts them with their tree switched on</li>
@@ -743,9 +743,9 @@ bash-5.2$</code></pre>
           <li data-reveal>A visible agent cursor on Linux, Windows and macOS that never touches your mouse, from every adapter: MCP, HTTP, CLI</li>
           <li data-reveal>Faster on Linux: screenshots from the live PipeWire stream, one stream per monitor (0.1 s instead of 1.6 s), clicks that never wait on the cursor animation</li>
           <li data-reveal>v0.7 speed: a background service for the CLI, a ref fast path, batches with <code>do</code> and <code>cul_batch</code>, <code>--after</code> change reports, <code>wait</code>, <code>click-text</code>, <code>fill</code>, <code>bench</code> and per-step timing</li>
-          <li data-reveal>Recent hardening &amp; controls: MCP session env auto-recovery (<code>mcp&gt;=2</code>) with graceful AT-SPI fallback, <code>drag</code> <code>--button</code>/<code>--steps</code> across CLI/HTTP/MCP, validated lease timeouts, cache invalidation on <code>click</code>/<code>scroll</code>, plus <code>SECURITY.md</code>, <code>CONTRIBUTING.md</code> and Python 3.11–3.13 CI</li>
+          <li data-reveal>v0.8 expansion: background input (KDE/GNOME virtual pen, CDP DevTools, Hyprland key-state), bundled GNOME Shell extension, <code>niri</code>/<code>labwc</code>/<code>i3</code>, <code>kitty</code>/<code>wezterm</code>/<code>screen</code>, MCP <code>ToolAnnotations</code>, <code>.claude-plugin</code> marketplace manifest, AT-SPI hardening &amp; 36 offline CI suites</li>
           <li data-reveal>A pip package: <code>pip install .[all]</code> on Linux, Windows and macOS</li>
-          <li data-reveal>All 40 test suites: 31 offline headless suites in CI (Python 3.11–3.13) plus isolated Wayland/KWin, Xvfb, headless Sway, headless GNOME, and Wine sandboxes</li>
+          <li data-reveal>All 45 test suites: 36 offline headless suites in CI (Python 3.11–3.13) plus isolated Wayland/KWin, Xvfb, headless Sway, headless GNOME, and Wine sandboxes</li>
         </ul>
       </div>
       <div class="track-col" data-reveal>
@@ -782,7 +782,7 @@ bash-5.2$</code></pre>
 computer-use-linux observe --json</code></pre>
       </div>
       <div class="panel" role="tabpanel" id="p-mcp" aria-labelledby="tab-mcp" tabindex="0" hidden>
-        <p>32 tools over stdio (<code>mcp&gt;=2</code>) for Claude Code, Claude Desktop, Cursor and other MCP clients. Automatically recovers desktop session environment variables (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>) for minimal-env clients with graceful AT-SPI fallback; screenshots return as images and <code>cul_batch</code> runs several steps in one call.</p>
+        <p>35 tools over stdio (<code>mcp&gt;=2</code>) for Claude Code, Claude Desktop, Cursor and other MCP clients. Automatically recovers desktop session environment variables (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>) for minimal-env clients with graceful AT-SPI fallback; screenshots return as images and <code>cul_batch</code> runs several steps in one call.</p>
 <pre><code>claude mcp add computer-use-linux -- ~/bin/computer-use-linux-mcp</code></pre>
       </div>
       <div class="panel" role="tabpanel" id="p-http" aria-labelledby="tab-http" tabindex="0" hidden>
@@ -812,12 +812,12 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
       <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-pointer"/></svg>Gives your pointer back</dt><dd>There is one pointer. A click borrows it and puts it back where it was.</dd></div>
       <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>No root, no admin</dt><dd>No <code>/dev/uinput</code>, no driver, no service running as another user. On Windows it runs as you; windows running as administrator stay out of reach unless Computer Use Linux is elevated too.</dd></div>
       <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>Closed to the network</dt><dd>The HTTP adapter will not listen beyond localhost without a token of at least 24 characters. The token can live in a file instead of the command line, and traffic can run over TLS. Requests from a browser are refused, so a web page cannot drive your desktop through localhost.</dd></div>
-      <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg>Tested where it can&#x27;t hurt you</dt><dd>Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display, plus 31 offline unit/logic suites run in headless CI on Python 3.11–3.13. Permission boundaries are documented in <code>SECURITY.md</code>.</dd></div>
+      <div data-reveal><dt><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg>Tested where it can&#x27;t hurt you</dt><dd>Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display, plus 36 offline unit/logic suites run in headless CI on Python 3.11–3.13. Permission boundaries are documented in <code>SECURITY.md</code>.</dd></div>
     </dl>
     <div class="limits" data-reveal>
       <h3>Limits</h3>
       <ul>
-        <li>Linux: KDE Plasma 6 on Wayland is tested on a real desktop, X11 on a real X server (Xvfb), Sway on a real headless compositor, GNOME Shell 48 on a real headless compositor, Hyprland with fake IPC. On GNOME the window list comes from AT-SPI only.</li>
+        <li>Linux: KDE Plasma 6 on Wayland is tested on a real desktop, X11 on a real X server (Xvfb), Sway on a real headless compositor, GNOME Shell 48 on a real headless compositor, and Hyprland/i3/niri/labwc with fake IPC. The bundled GNOME Shell extension (&lt;code&gt;setup-gnome&lt;/code&gt;) adds native window management and virtual-pen background input.</li>
         <li>Windows: tested on Wine 10, not yet on real Windows 10 or 11. Wine&#x27;s UI Automation can&#x27;t walk the control tree, so click by name is untested there. Windows running as administrator are reachable only when Computer Use Linux runs as administrator too (UIPI).</li>
         <li>macOS: the code is written and its logic tested against a fake Quartz, but it has not yet been verified on a real Mac. It ships as a preview.</li>
         <li>Konsole exposes the visible screen only. For scrollback, run the agent in tmux.</li>
@@ -921,7 +921,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
           <a class="btn btn-invert" href="/download/computer-use-linux.zip" download data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>
             <span>Download</span>
-            <span class="btn-meta">v0.7.0 · zip · 403 KB</span>
+            <span class="btn-meta">v0.8.0 · zip · 403 KB</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/m3lonxd/computer-use-linux/issues" rel="noopener" data-magnet>
             <svg class="ico" aria-hidden="true"><use href="#i-launch"/></svg>
@@ -944,7 +944,7 @@ curl -s -H "Authorization: Bearer $SECRET" -X POST localhost:8788/terminals</cod
   <div class="wrap foot-row">
     <span class="foot-brand">
       <img class="brand-mark" src="/assets/logo.png" alt="" width="28" height="28">
-      Computer Use Linux v0.7.0 · MIT
+      Computer Use Linux v0.8.0 · MIT
     </span>
     <a href="#how">How it works</a>
     <a href="#install">Install</a>

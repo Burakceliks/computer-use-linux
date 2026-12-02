@@ -81,6 +81,9 @@ class ComputerUseLinux:
     # Sınıf düzeyinde varsayılanlar: testler örneği __init__ olmadan kurar.
     _memo: Optional[dict] = None
     long_lived = False
+    last_input_warning: Optional[str] = None
+    last_point_warning: Optional[str] = None
+    last_delivery_route: Optional[str] = None
 
     def __init__(self, backends: Optional[list[Backend]] = None,
                  desktop: Optional[Desktop] = None, long_lived: bool = False):
@@ -193,6 +196,11 @@ class ComputerUseLinux:
         except Exception as e:
             dcaps = {k: {"available": False, "detail": f"yoklanamadı: {e}"}
                      for k in ("windows", "input", "screenshot", "terminals")}
+        try:
+            from . import background_input as bg_in
+            bg_cap = bg_in.capabilities(self.desktop.name)
+        except Exception as e:
+            bg_cap = {"routes": [], "error": str(e)}
         return {
             "platform": self.desktop.name,
             "backends": {
@@ -201,8 +209,10 @@ class ComputerUseLinux:
             },
             **dcaps,
             "pointer": self._pointer_cap(),
+            "background_input": bg_cap,
             "actions": [
-                "windows", "window_action", "tree", "find", "click", "click_at",
+                "windows", "window_action", "window_move", "window_resize",
+                "tree", "tree_page", "find", "click", "click_at",
                 "click_text", "fill", "move", "scroll", "drag", "key", "type_text",
                 "set_text", "screenshot", "terminals", "terminal_read", "terminal_send",
                 "run", "read_screen", "send_keys", "sessions", "cursor", "after", "wait",
@@ -231,7 +241,9 @@ class ComputerUseLinux:
         with trace.span("pencereler"):
             try:
                 return [Window(ref=f"win:{w.id}", title=w.title, app=w.app, pid=w.pid,
-                               focused=w.active, bounds=(w.x, w.y, w.w, w.h))
+                               focused=w.active,
+                               bounds=(w.x, w.y, w.w, w.h) if (w.w > 0 and w.h > 0) else None,
+                               terminal=getattr(w, "terminal", None))
                         for w in self.desktop.windows()]
             except Unsupported:
                 if "gui" not in self.backends:
@@ -253,6 +265,24 @@ class ComputerUseLinux:
             raise ValueError(f"bilinmeyen pencere eylemi: {action}")
         try:
             return self.desktop.window_action(ref[4:], action)
+        finally:
+            self._forget()
+
+    def window_move(self, ref: str, x: int, y: int) -> bool:
+        """Pencereyi ekran koordinatına (x, y) taşı."""
+        if not ref.startswith("win:"):
+            raise ValueError("pencere taşıma win:... ref'i ister; `windows` ile alın")
+        try:
+            return self.desktop.move_window(ref[4:], int(x), int(y))
+        finally:
+            self._forget()
+
+    def window_resize(self, ref: str, width: int, height: int) -> bool:
+        """Pencereyi (width, height) boyutuna getir."""
+        if not ref.startswith("win:"):
+            raise ValueError("pencere boyutlandırma win:... ref'i ister; `windows` ile alın")
+        try:
+            return self.desktop.resize_window(ref[4:], int(width), int(height))
         finally:
             self._forget()
 
@@ -300,11 +330,12 @@ class ComputerUseLinux:
             return s, sub
 
     def tree(self, window_ref: Optional[str] = None, interactive: bool = False,
-             root: Optional[str] = None) -> str:
+             root: Optional[str] = None, max_bytes: Optional[int] = None,
+             detail: str = "compact") -> str:
         """Pencere ağacını LLM dostu metin olarak döndür (ref'ler @sid:eN)."""
         with self._scope():
             s, sub = self.snapshot(window_ref, root)
-            text = s.render(interactive=interactive, subtree=sub)
+            text = s.render(interactive=interactive, subtree=sub, detail=detail)
             if s.root.truncated:
                 text += ("\n# ağaç kısaltıldı (düğüm/süre sınırı: CUL_TREE_NODES, "
                          "CUL_TREE_MS) — `tree --root @…` ile bölgeye inin")
@@ -313,7 +344,35 @@ class ComputerUseLinux:
                 exe = launcher.pid_exe(win.pid) if win is not None else None
                 if launcher.is_chromium(exe):
                     text += "\n# " + launcher.electron_hint(win.title or win.app, exe)
+            if max_bytes is not None:
+                text, _ = snap.spill_tree(s.sid, text, int(max_bytes))
             return text
+
+    def tree_page(self, snapshot_id: str, query: str = "", role: str = "",
+                  within: str = "", offset: int = 0, limit: int = 80,
+                  interactive_only: bool = False) -> dict:
+        """Önbellekteki ağaç anlık görüntüsünü AT-SPI'ye gitmeden ara/sayfala."""
+        return snap.search_snapshot(
+            snapshot_id, query=query, role=role, within=within,
+            offset=offset, limit=limit, interactive_only=interactive_only,
+        )
+
+    def focused_info(self, window_ref: Optional[str] = None) -> Optional[dict]:
+        """Odaktaki erişilebilir öğeyi döndür (yoksa/AT-SPI kapalıysa None)."""
+        try:
+            gui = self._gui()
+        except Exception:
+            return None
+        fn = getattr(gui, "focused_info", None)
+        if fn is None:
+            return None
+        ref = None
+        if window_ref:
+            try:
+                ref = self._gui_ref(window_ref)
+            except Exception:
+                ref = None
+        return fn(ref)
 
     def _resolve_el(self, ref: str, need_enabled: bool = True,
                     wait: Optional[float] = None) -> Element:
@@ -589,7 +648,28 @@ class ComputerUseLinux:
             return {"ok": ok, "ref": s.refs[cands[0].ref], "role": node.role.value,
                     "name": node.name}
 
-    def key(self, combo: str, window_ref: Optional[str] = None) -> bool:
+    @staticmethod
+    def _check_delivery(delivery: str) -> str:
+        d = (delivery or "focus").strip().lower()
+        if d not in ("focus", "background"):
+            raise ValueError(f"bilinmeyen teslim kipi: {delivery!r} (focus | background)")
+        return d
+
+    def key(self, combo: str, window_ref: Optional[str] = None,
+            delivery: str = "focus", ref: Optional[str] = None,
+            browser_tab: Optional[str] = None) -> bool:
+        d = self._check_delivery(delivery)
+        self.last_delivery_route = None
+        if d == "focus" and (browser_tab or ref):
+            raise ValueError("browser_tab ve ref tuş teslimi yalnızca delivery='background' ile kullanılır")
+        if d == "background":
+            from . import background_input as bg_in
+            with trace.span("key_bg", combo=combo):
+                res = bg_in.deliver_key(self, combo, window_ref=window_ref,
+                                        ref=ref, browser_tab=browser_tab)
+            self.last_delivery_route = res.get("route")
+            self._forget()
+            return bool(res.get("ok"))
         with trace.span("key", combo=combo), self._lease():
             if window_ref:
                 self._focus_window(window_ref)
@@ -597,11 +677,39 @@ class ComputerUseLinux:
         self._forget()
         return True
 
-    def type_text(self, text: str, window_ref: Optional[str] = None) -> bool:
+    def type_text(self, text: str, window_ref: Optional[str] = None,
+                  delivery: str = "focus", ref: Optional[str] = None,
+                  browser_tab: Optional[str] = None) -> bool:
+        d = self._check_delivery(delivery)
+        self.last_input_warning = None
+        self.last_delivery_route = None
+        if d == "focus" and (browser_tab or ref):
+            raise ValueError("browser_tab ve ref yazma teslimi yalnızca delivery='background' ile kullanılır")
+        if d == "background":
+            from . import background_input as bg_in
+            with trace.span("type_bg", n=len(text)):
+                res = bg_in.deliver_type(self, text, window_ref=window_ref,
+                                         ref=ref, browser_tab=browser_tab)
+            self.last_delivery_route = res.get("route")
+            return bool(res.get("ok"))
         with trace.span("type", n=len(text)), self._lease():
             if window_ref:
                 self._focus_window(window_ref)
             self.desktop.type_text(text)
+        # Odak feedback: GUI arka ucu yüklüyse odaktaki öğenin düzenlenebilir
+        # olup olmadığını bildir (hızlı yolda yeni AT-SPI bağlantısı açılmaz).
+        backends = getattr(self, "_backends", None) or {}
+        gui = backends.get("gui")
+        if gui is not None and hasattr(gui, "focused_info"):
+            try:
+                gref = self._gui_ref(window_ref) if window_ref else None
+                info = gui.focused_info(gref)
+                if info is not None and not info.get("editable") and info.get("role") != "terminal":
+                    self.last_input_warning = (
+                        f"odaktaki öğe düzenlenebilir görünmüyor ([{info.get('role')}] {info.get('name','')})"
+                    )
+            except Exception:
+                pass
         return True
 
     def _focus_window(self, window_ref: str, timeout: float = 1.0) -> None:
@@ -634,18 +742,51 @@ class ComputerUseLinux:
         finally:
             ctx.__exit__(None, None, None)
 
+    def check_point(self, x: float, y: float) -> Optional[str]:
+        """Nokta monitörlerin içinde mi kontrol et; ölü köşe/ekran dışı uyarısı döndür."""
+        try:
+            scr = [s for s in self.screens() if s.get("w") and s.get("h")]
+        except Exception:
+            return None
+        if not scr:
+            return None
+        for s in scr:
+            sx, sy, sw, sh = int(s["x"]), int(s["y"]), int(s["w"]), int(s["h"])
+            if sx <= x < sx + sw and sy <= y < sy + sh:
+                return None
+        x0 = min(int(s["x"]) for s in scr)
+        y0 = min(int(s["y"]) for s in scr)
+        x1 = max(int(s["x"]) + int(s["w"]) for s in scr)
+        y1 = max(int(s["y"]) + int(s["h"]) for s in scr)
+        ix, iy = int(round(x)), int(round(y))
+        if x0 <= x < x1 and y0 <= y < y1:
+            return f"nokta ({ix},{iy}) monitörler arası ölü bölgede (hiçbir ekranda görünmüyor)"
+        return f"nokta ({ix},{iy}) tüm monitörlerin ({x0}..{x1}, {y0}..{y1}) dışında"
+
     # --------------------------------------------------------- gerçek fare
     def click_at(self, x: float, y: float, button: str = "left", count: int = 1,
                  restore_pointer: bool = True, show_cursor: bool = True,
-                 from_shot: bool = False) -> bool:
+                 from_shot: bool = False, delivery: str = "focus") -> bool:
         """Ekran koordinatına gerçek tıklama. Sistemde tek imleç vardır;
         kullanıcının imleci tıklamadan sonra eski yerine geri konur.
 
         from_shot=True: (x, y) son ekran görüntüsü üzerindeki pikseldir.
+        delivery='background': KDE/GNOME Wayland'de sanal kalem ile fareyi oynatmadan tıklar.
         """
         self._check_button(button)
+        d = self._check_delivery(delivery)
+        self.last_point_warning = None
+        self.last_delivery_route = None
         with trace.span("click_at", x=x, y=y), self._scope():
             x, y = self.screen_point(x, y, from_shot)
+            self.last_point_warning = self.check_point(x, y)
+            if d == "background":
+                from . import background_input as bg_in
+                with self._lease():
+                    res = bg_in.deliver_click(self, x, y, button=button, count=int(count))
+                self.last_delivery_route = res.get("route")
+                self._forget()
+                return bool(res.get("ok"))
             with trace.span("imleç konumu"):
                 back = self._user_pointer() if restore_pointer else None
             if show_cursor:
@@ -675,8 +816,20 @@ class ComputerUseLinux:
         return True
 
     def scroll(self, dy: int, dx: int = 0, at: Optional[tuple[int, int]] = None,
-               restore_pointer: bool = True) -> bool:
+               restore_pointer: bool = True, delivery: str = "focus") -> bool:
+        d = self._check_delivery(delivery)
+        self.last_point_warning = None
+        self.last_delivery_route = None
         with trace.span("scroll"), self._scope():
+            if at:
+                self.last_point_warning = self.check_point(at[0], at[1])
+            if d == "background":
+                from . import background_input as bg_in
+                with self._lease():
+                    res = bg_in.deliver_scroll(self, int(dy), int(dx), at=at)
+                self.last_delivery_route = res.get("route")
+                self._forget()
+                return bool(res.get("ok"))
             back = self._user_pointer() if (at and restore_pointer) else None
             if at:
                 self._agent_cursor(int(at[0]), int(at[1]))
@@ -690,10 +843,26 @@ class ComputerUseLinux:
         return True
 
     def drag(self, x1: int, y1: int, x2: int, y2: int, button: str = "left",
-             steps: int = 12) -> bool:
+             steps: int = 12, delivery: str = "focus") -> bool:
         self._check_button(button)
+        d = self._check_delivery(delivery)
         steps = max(1, int(steps))
+        self.last_point_warning = None
+        self.last_delivery_route = None
         with trace.span("drag"), self._scope():
+            w1 = self.check_point(x1, y1)
+            w2 = self.check_point(x2, y2)
+            warns = [w for w in (f"başlangıç: {w1}" if w1 else None,
+                                 f"bitiş: {w2}" if w2 else None) if w]
+            if warns:
+                self.last_point_warning = "; ".join(warns)
+            if d == "background":
+                from . import background_input as bg_in
+                with self._lease():
+                    res = bg_in.deliver_drag(self, int(x1), int(y1), int(x2), int(y2), steps=steps)
+                self.last_delivery_route = res.get("route")
+                self._forget()
+                return bool(res.get("ok"))
             back = self._user_pointer()
             self._agent_cursor(int(x1), int(y1))
             with self._lease():
@@ -791,9 +960,12 @@ class ComputerUseLinux:
 
     def screenshot(self, path: Optional[str] = None, window_ref: Optional[str] = None,
                    max_width: int = 0, screen: Optional[str] = None,
-                   region: Optional[tuple] = None) -> Screenshot:
+                   region: Optional[tuple] = None, fmt: str = "png",
+                   quality: int = 85, max_bytes: int = 0,
+                   save_path: Optional[str] = None) -> Screenshot:
         """Ekran görüntüsü; istenirse tek pencereye, tek ekrana ya da bir
-        bölgeye kırpılır ve küçültülür.
+        bölgeye kırpılır, küçültülür, JPEG/bayt sınırına uyarlanır veya diske
+        atomik olarak yazılır.
 
         screen: None/"all" = tüm masaüstü; "active" = etkin pencerenin
         (yoksa imlecin) bulunduğu ekran; ad ("DP-4") ya da sıra ("0").
@@ -803,7 +975,9 @@ class ComputerUseLinux:
         üzerindeki koordinatı ekran koordinatına kendisi çevirir.
         """
         with trace.span("screenshot"), self._scope():
-            return self._screenshot(path, window_ref, max_width, screen, region)
+            return self._screenshot(path, window_ref, max_width, screen, region,
+                                    fmt=fmt, quality=quality, max_bytes=max_bytes,
+                                    save_path=save_path)
 
     SCREENS_TTL = 5.0   # sn: monitör düzeni nadiren değişir; her karede KWin betiği (~30 ms) koşmasın
 
@@ -877,8 +1051,92 @@ class ComputerUseLinux:
         shot.origin = (x0, y0)
         return shot
 
-    def _screenshot(self, path, window_ref, max_width, screen=None, region=None) -> Screenshot:
-        path = os.path.abspath(path or _shot_file("png"))
+    @staticmethod
+    def _validate_save_path(save_path: str, fmt: str) -> str:
+        if not save_path or not os.path.isabs(save_path):
+            raise ValueError("save_path mutlak bir dosya yolu olmalıdır")
+        if save_path.endswith("/") or save_path.endswith("/."):
+            raise ValueError("save_path bir dosya adıyla bitmelidir")
+        parent = os.path.dirname(save_path)
+        if not os.path.isdir(parent):
+            raise ValueError(f"hedef dizin mevcut değil (oluşturulmaz): {parent}")
+        ext = os.path.splitext(save_path)[1].lower()
+        want = (".png",) if fmt == "png" else (".jpg", ".jpeg")
+        if ext not in want:
+            raise ValueError(f"dosya uzantısı {fmt} biçimiyle uyuşmuyor: {save_path}")
+        if os.path.lexists(save_path):
+            raise FileExistsError(f"hedef dosya zaten mevcut (üzerine yazılmaz): {save_path}")
+        return save_path
+
+    @staticmethod
+    def _atomic_place_new(data: bytes, save_path: str) -> None:
+        import tempfile
+        parent = os.path.dirname(save_path)
+        fd, tmp = tempfile.mkstemp(prefix=".cul-shot-", dir=parent)
+        try:
+            os.chmod(tmp, 0o600)
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            try:
+                os.link(tmp, save_path)
+            except OSError as e:
+                if isinstance(e, FileExistsError) or e.errno == 17:
+                    raise FileExistsError(f"hedef dosya bu arada oluştu: {save_path}") from e
+                # link() desteklemeyen dosya sistemlerinde O_EXCL ile yaz
+                out_fd = os.open(save_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(out_fd, "wb") as f2:
+                    f2.write(data)
+        finally:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+
+    @staticmethod
+    def _encode_image(img, fmt: str, quality: int, max_bytes: int, shot: Screenshot) -> tuple[bytes, Any]:
+        import io
+        from PIL import Image
+        work = img
+        if fmt == "jpeg" and work.mode not in ("RGB", "L"):
+            work = work.convert("RGB")
+        q = max(45, min(95, int(quality)))
+        for _ in range(7):
+            if fmt == "jpeg":
+                cur_q = q
+                while True:
+                    buf = io.BytesIO()
+                    work.save(buf, format="JPEG", quality=cur_q, optimize=True)
+                    raw = buf.getvalue()
+                    if not max_bytes or len(raw) <= max_bytes or cur_q <= 45:
+                        break
+                    cur_q = max(45, cur_q - 12)
+                if not max_bytes or len(raw) <= max_bytes or work.width <= 64:
+                    return raw, work
+            else:
+                buf = io.BytesIO()
+                work.save(buf, format="PNG", compress_level=9 if max_bytes else 1,
+                          optimize=bool(max_bytes))
+                raw = buf.getvalue()
+                if not max_bytes or len(raw) <= max_bytes or work.width <= 64:
+                    return raw, work
+            nw = max(64, round(work.width * 0.8))
+            nh = max(64, round(work.height * 0.8))
+            shot.scale *= nw / work.width
+            work = work.resize((nw, nh), Image.LANCZOS, reducing_gap=3.0)
+        return raw, work
+
+    def _screenshot(self, path, window_ref, max_width, screen=None, region=None,
+                    fmt: str = "png", quality: int = 85, max_bytes: int = 0,
+                    save_path: Optional[str] = None) -> Screenshot:
+        fmt_norm = (fmt or "png").strip().lower()
+        if fmt_norm == "jpg":
+            fmt_norm = "jpeg"
+        if fmt_norm not in ("png", "jpeg"):
+            raise ValueError(f"desteklenmeyen ekran görüntüsü biçimi: {fmt!r}")
+        if save_path:
+            self._validate_save_path(save_path, fmt_norm)
+        ext = "jpg" if fmt_norm == "jpeg" else "png"
+        work_path = _shot_file("png") if save_path else os.path.abspath(path or _shot_file(ext))
         wbounds = None
         screen_name = ""
         if window_ref:
@@ -896,24 +1154,47 @@ class ComputerUseLinux:
             if picked is not None:
                 wbounds = (picked["x"], picked["y"], picked["w"], picked["h"])
                 screen_name = str(picked.get("name", ""))
-        # Bellekteki kare varsa kırp/küçült, PNG'yi yalnızca son boyutta bir kez kodla.
-        # Yayın servisi kırpmayı kendisi yapabiliyorsa yalnızca pencerenin baytları gelir.
+        from . import agent_cursor as ac
         grab = getattr(self.desktop, "screenshot_image", None)
         frame = None
-        if grab is not None:
-            with trace.span("kare"):
-                try:
-                    frame = grab(crop=wbounds)
-                except TypeError:
-                    frame = grab()
         img = None
-        if frame is not None:
-            img, origin, scale = frame
-            shot = Screenshot(path=path, width=img.width, height=img.height,
-                              backend="pipewire", scale=scale, origin=origin,
-                              display=os.environ.get("WAYLAND_DISPLAY"))
-        else:
-            shot = self._fit_geometry(self.desktop.screenshot(path))
+        hypr_bg = (
+            window_ref and getattr(self.desktop, "name", "") == "hyprland"
+            and (os.environ.get("CUL_HYPRLAND_BACKGROUND") == "1"
+                 or os.environ.get("COMPUTER_USE_LINUX_HYPRLAND_BACKGROUND") == "1")
+        )
+        shot = None
+        with ac.capture_lock():
+            if hypr_bg:
+                import shutil
+                if shutil.which("grim"):
+                    from . import hyprland_bg
+                    from .platforms._png import png_size
+                    try:
+                        hyprland_bg.capture_window_grim(window_ref[4:], work_path)
+                        pw, ph = png_size(work_path)
+                        if pw > 0 and ph > 0:
+                            shot = Screenshot(path=work_path, width=pw, height=ph,
+                                              backend="grim-toplevel",
+                                              origin=(int(wbounds[0]), int(wbounds[1])),
+                                              display=os.environ.get("WAYLAND_DISPLAY"))
+                            wbounds = None
+                    except Exception:
+                        shot = None
+            if shot is None:
+                if grab is not None:
+                    with trace.span("kare"):
+                        try:
+                            frame = grab(crop=wbounds)
+                        except TypeError:
+                            frame = grab()
+                if frame is not None:
+                    img, origin, scale = frame
+                    shot = Screenshot(path=work_path, width=img.width, height=img.height,
+                                      backend="pipewire", scale=scale, origin=origin,
+                                      display=os.environ.get("WAYLAND_DISPLAY"))
+                else:
+                    shot = self._fit_geometry(self.desktop.screenshot(work_path))
         crop = None
         if wbounds:
             # ekran koordinatı → görüntü pikseli (orijin ve ölçek platformdan gelir)
@@ -927,14 +1208,19 @@ class ComputerUseLinux:
                                  else "bölge ekranın dışında")
             if crop == (0, 0, shot.width, shot.height):
                 crop = None                    # kare zaten pencereye kırpılmış
-        if crop or (max_width and shot.width > max_width):
+        need_reencode = bool(crop or (max_width and shot.width > max_width)
+                             or fmt_norm == "jpeg" or max_bytes > 0)
+        if need_reencode:
             try:
                 from PIL import Image
             except ImportError as e:
-                raise RuntimeError("kırpma/küçültme için Pillow gerekli "
+                raise RuntimeError("kırpma/küçültme/JPEG için Pillow gerekli "
                                    "(pip install pillow)") from e
+            opened = None
             if img is None:
-                img = Image.open(path)
+                opened = Image.open(work_path)
+                img = opened.copy()
+                opened.close()
             if crop:
                 img = img.crop(crop)
                 shot.origin = (round(shot.origin[0] + crop[0] / shot.scale),
@@ -944,12 +1230,29 @@ class ComputerUseLinux:
                 shot.scale *= factor
                 img = img.resize((max_width, round(img.height * factor)), Image.LANCZOS,
                                  reducing_gap=3.0)
-            with trace.span("png"):
-                img.save(path, compress_level=1)   # dosya biraz büyür, kayıt ~5 kat hızlı
-            shot.width, shot.height = img.size
+            with trace.span(fmt_norm):
+                raw, final_img = self._encode_image(img, fmt_norm, quality, int(max_bytes), shot)
+            shot.width, shot.height = final_img.size
+            if save_path:
+                self._atomic_place_new(raw, save_path)
+                shot.path = save_path
+            else:
+                with open(work_path, "wb") as f:
+                    f.write(raw)
         elif img is not None:
-            with trace.span("png"):
-                img.save(path, compress_level=1)
+            if save_path:
+                import io
+                buf = io.BytesIO()
+                img.save(buf, format="PNG", compress_level=1)
+                self._atomic_place_new(buf.getvalue(), save_path)
+                shot.path = save_path
+            else:
+                with trace.span("png"):
+                    img.save(work_path, compress_level=1)
+        elif save_path:
+            with open(work_path, "rb") as f:
+                self._atomic_place_new(f.read(), save_path)
+            shot.path = save_path
         shot.screen = screen_name
         _save_shot_meta(shot)
         return shot

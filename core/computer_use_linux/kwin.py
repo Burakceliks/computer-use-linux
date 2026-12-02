@@ -246,6 +246,19 @@ def act(window_id: str, action: str) -> bool:
     return bool(_run_script(_ACT_JS, wid=json.dumps(window_id), body=_ACTIONS[action]))
 
 
+def move_window(window_id: str, x: int, y: int) -> bool:
+    body = f"const g = w.frameGeometry; w.frameGeometry = {{x: {int(x)}, y: {int(y)}, width: g.width, height: g.height}};"
+    return bool(_run_script(_ACT_JS, wid=json.dumps(window_id), body=body))
+
+
+def resize_window(window_id: str, width: int, height: int) -> bool:
+    if int(width) <= 0 or int(height) <= 0:
+        raise ValueError(f"geçersiz pencere boyutu: {width}x{height}")
+    body = (f"if (w.minimized) w.minimized = false; const g = w.frameGeometry; "
+            f"w.frameGeometry = {{x: g.x, y: g.y, width: {int(width)}, height: {int(height)}}};")
+    return bool(_run_script(_ACT_JS, wid=json.dumps(window_id), body=body))
+
+
 def active() -> Optional[dict]:
     for w in windows():
         if w["active"]:

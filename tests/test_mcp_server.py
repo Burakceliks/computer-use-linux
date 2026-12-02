@@ -192,7 +192,8 @@ class TestMcpServer(unittest.TestCase):
 
     def test_expected_tools_and_resources_registered(self):
         tools = set(mcp_server.mcp._tool_manager._tools.keys())
-        for expected in ("cul_observe", "cul_windows", "cul_click", "cul_move", "cul_cursor", "cul_batch", "cul_drag"):
+        for expected in ("cul_observe", "cul_windows", "cul_window_move", "cul_window_resize",
+                         "cul_tree_page", "cul_click", "cul_move", "cul_cursor", "cul_batch", "cul_drag"):
             self.assertIn(expected, tools)
 
         res_uris = {str(u) for u in mcp_server.mcp._resource_manager._resources.keys()}
@@ -217,6 +218,51 @@ class TestMcpServer(unittest.TestCase):
             self.assertTrue(batch_res["ok"])
             self.assertEqual(batch_res["steps"][0]["result"], True)
             fake_nr.move.assert_called_with(15, 25)
+
+    def test_every_tool_has_valid_annotations(self):
+        read_only = {
+            "cul_capabilities", "cul_observe", "cul_windows", "cul_tree", "cul_tree_page",
+            "cul_find", "cul_screenshot", "cul_terminals", "cul_terminal_read",
+            "cul_read_screen", "cul_sessions", "cul_after", "cul_wait",
+        }
+        for name, tool in mcp_server.mcp._tool_manager._tools.items():
+            self.assertIsNotNone(tool.annotations, f"{name} missing ToolAnnotations")
+            if name in read_only:
+                self.assertTrue(tool.annotations.read_only_hint, f"{name} should be read_only_hint=True")
+                self.assertFalse(tool.annotations.destructive_hint, f"{name} should not be destructive")
+            elif name == "cul_cursor":
+                self.assertFalse(tool.annotations.destructive_hint)
+            else:
+                self.assertTrue(tool.annotations.destructive_hint, f"{name} should be destructive_hint=True")
+
+    def test_new_mcp_tools_and_screenshot_save_path(self):
+        import tempfile
+        fake_nr = mock.Mock()
+        fake_nr.tree_page.return_value = {"snapshot": "s1", "total": 1, "offset": 0, "limit": 80,
+                                          "has_more": False, "nodes": [{"role": "button", "name": "OK"}]}
+        fake_nr.window_move.return_value = True
+        fake_nr.window_resize.return_value = True
+        with tempfile.NamedTemporaryFile(suffix=".jpg") as tf:
+            p = tf.name
+        Path(p).write_bytes(b"jpegdata")
+        try:
+            fake_nr.screenshot.return_value = mock.Mock(
+                path=p, width=800, height=600, scale=1.0, origin=(0, 0), screen="DP-3"
+            )
+            with mock.patch.object(mcp_server, "_get_desktop", return_value=fake_nr):
+                tp = json.loads(mcp_server.cul_tree_page("s1", query="OK"))
+                self.assertEqual(tp["total"], 1)
+                self.assertTrue(json.loads(mcp_server.cul_window_move("win:1", 10, 20)))
+                self.assertTrue(json.loads(mcp_server.cul_window_resize("win:1", 640, 480)))
+                sc = json.loads(mcp_server.cul_screenshot(fmt="jpeg", save_path=p))
+                self.assertEqual(sc["file_path"], p)
+                self.assertEqual(sc["format"], "jpeg")
+                self.assertEqual(sc["bytes"], 8)
+        finally:
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

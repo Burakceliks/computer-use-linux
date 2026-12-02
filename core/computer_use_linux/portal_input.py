@@ -1037,6 +1037,13 @@ def _keyable(ch: str) -> bool:
     return ch in "\n\t" or 0x20 <= cp <= 0x7e or 0xa0 <= cp <= 0xff
 
 
+_CLIP_CONTROL_TARGETS = {
+    "TARGETS", "SAVE_TARGETS", "TIMESTAMP", "MULTIPLE",
+    "DELETE", "INSERT_SELECTION", "INSERT_PROPERTY",
+}
+_CLIP_MAX_BYTES = 4 * 1024 * 1024
+
+
 def _clipboard_get() -> Optional[bytes]:
     import subprocess
     try:
@@ -1047,15 +1054,65 @@ def _clipboard_get() -> Optional[bytes]:
 
 
 def _clipboard_set(data: bytes) -> bool:
+    return _clipboard_set_mime(data, None)
+
+
+def _clipboard_set_mime(data: bytes, mime: Optional[str] = None) -> bool:
     import subprocess
+    cmd = ["wl-copy"] if not mime else ["wl-copy", "--type", mime]
     try:
         # wl-copy panoyu sunmak için arka planda kalır; çıktılarını kapatmazsak
         # çağıranın borusunu açık tutar ve çıktıyı yakalayan harness'lar asılır.
-        return subprocess.run(["wl-copy"], input=data, timeout=3,
+        return subprocess.run(cmd, input=data, timeout=3,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                               close_fds=True).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
+
+
+def _clipboard_snapshot() -> Optional[list[tuple[str, bytes]]]:
+    """Panodaki içerikleri MIME türleriyle kaydet (kontrol hedefleri hariç)."""
+    import subprocess
+    head = _clipboard_get()
+    if head is None:
+        return None
+    try:
+        r = subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True, timeout=2)
+        if r.returncode == 0 and r.stdout.strip():
+            types = [ln.strip() for ln in r.stdout.splitlines()
+                     if ln.strip() and ln.strip() not in _CLIP_CONTROL_TARGETS
+                     and not ln.strip().startswith("x-kde-")]
+            # Önem sırası: düz metin / HTML / resim
+            prio = ("text/plain;charset=utf-8", "text/plain", "UTF8_STRING",
+                    "text/html", "image/png")
+            ordered = [t for t in prio if t in types] + [t for t in types if t not in prio]
+            out: list[tuple[str, bytes]] = []
+            total = 0
+            for t in ordered[:6]:
+                try:
+                    rv = subprocess.run(["wl-paste", "-n", "--type", t],
+                                        capture_output=True, timeout=2)
+                    if rv.returncode == 0 and total + len(rv.stdout) <= _CLIP_MAX_BYTES:
+                        out.append((t, rv.stdout))
+                        total += len(rv.stdout)
+                except (OSError, subprocess.TimeoutExpired):
+                    continue
+            if out:
+                return out
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return [("text/plain;charset=utf-8", head)]
+
+
+def _clipboard_restore(snapshot: list[tuple[str, bytes]]) -> bool:
+    if not snapshot:
+        return False
+    for pref in ("text/plain;charset=utf-8", "text/plain", "UTF8_STRING"):
+        for mime, data in snapshot:
+            if mime == pref:
+                return _clipboard_set(data)
+    mime, data = snapshot[0]
+    return _clipboard_set_mime(data, mime=mime)
 
 
 TYPE_CHUNK = 200   # tek TYPE isteğinde en çok bu kadar karakter (istemci zaman aşımı 15 sn)
@@ -1072,7 +1129,8 @@ def _clipboard_clear() -> None:
 
 def type_text(text: str, paste_combo: str = "ctrl+v") -> None:
     """Metni yaz. Tuşlanamayan parçalar panodan yapıştırılır (paste_combo;
-    terminallerde genelde ctrl+shift+v). Kullanıcının panosu geri yüklenir."""
+    terminallerde genelde ctrl+shift+v). Kullanıcının panosu geri yüklenir;
+    bu arada başka bir süreç panoyu değiştirdiyse yeni pano ezilmez."""
     runs: list[tuple[bool, str]] = []
     for ch in text:
         k = _keyable(ch)
@@ -1080,8 +1138,9 @@ def type_text(text: str, paste_combo: str = "ctrl+v") -> None:
             runs[-1] = (k, runs[-1][1] + ch)
         else:
             runs.append((k, ch))
-    saved: Optional[bytes] = None
+    saved: Optional[list[tuple[str, bytes]]] = None
     touched = False
+    last_pasted: Optional[bytes] = None
     try:
         for keyable, chunk in runs:
             if keyable:
@@ -1092,16 +1151,21 @@ def type_text(text: str, paste_combo: str = "ctrl+v") -> None:
                     call("TYPE " + json.dumps(chunk[i:i + TYPE_CHUNK], ensure_ascii=False))
                 continue
             if not touched:
-                saved = _clipboard_get()
+                saved = _clipboard_snapshot()
                 touched = True
-            if not _clipboard_set(chunk.encode("utf-8")):
+            payload = chunk.encode("utf-8")
+            if not _clipboard_set(payload):
                 raise RuntimeError("wl-copy gerekli (Latin-1 dışı karakterler panodan yapıştırılır)")
+            last_pasted = payload
             call("KEY " + paste_combo)
             time.sleep(0.15)   # hedef uygulama panoyu okusun
     finally:
         if touched:
-            if saved is not None:
-                _clipboard_set(saved)
+            cur = _clipboard_get()
+            if last_pasted is not None and cur is not None and cur != last_pasted:
+                pass  # yeni pano sahibi oluşmuş: kullanıcının yeni verisine dokunma
+            elif saved is not None:
+                _clipboard_restore(saved)
             else:
                 _clipboard_clear()   # pano boştu/metin değildi: yapıştırılan metin (parola olabilir) kalmasın
 

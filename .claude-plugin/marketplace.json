@@ -1,0 +1,16 @@
+{
+  "name": "computer-use-linux",
+  "owner": {
+    "name": "m3lonxd",
+    "url": "https://github.com/m3lonxd"
+  },
+  "plugins": [
+    {
+      "name": "computer-use-linux",
+      "source": ".",
+      "description": "Native desktop control (GUI accessibility trees, compositor windows, background input, screenshots, and open terminal control) over MCP and CLI.",
+      "version": "0.8.0",
+      "license": "MIT"
+    }
+  ]
+}

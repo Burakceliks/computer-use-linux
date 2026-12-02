@@ -22,6 +22,14 @@ if str(_CORE) not in sys.path:
 
 from mcp.server.mcpserver import MCPServer  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
+from mcp.types import ToolAnnotations  # noqa: E402
+
+_READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False,
+                             idempotent_hint=True, open_world_hint=False)
+_INDICATOR = ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                             idempotent_hint=True, open_world_hint=False)
+_MUTATING = ToolAnnotations(read_only_hint=False, destructive_hint=True,
+                            idempotent_hint=False, open_world_hint=True)
 
 _nr: Any = None
 # Araçlar iş parçacığı havuzunda çalışabilir; çekirdek (AT-SPI, D-Bus, X)
@@ -109,7 +117,7 @@ mcp = MCPServer(
 
 
 # ------------------------------------------------------------------ GUI tools
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_capabilities() -> dict:
     """Report which backends (GUI, TUI) are available and what they can do.
@@ -120,7 +128,7 @@ def cul_capabilities() -> dict:
     return _get_desktop().capabilities()
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_observe(window_ref: str = "") -> dict:
     """One-shot snapshot: every window on screen and every open terminal.
@@ -145,19 +153,19 @@ def cul_observe(window_ref: str = "") -> dict:
     return snap
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_windows() -> list[dict]:
-    """List every window on screen (KWin) with refs like win:{...}.
+    """List every window on screen with refs like win:{...}.
 
-    Each entry has ref, title, app, pid, focused and bounds. Pass the ref to
-    cul_window_action, cul_tree, cul_find or
+    Each entry has ref, title, app, pid, focused, bounds, and optional terminal
+    TTY metadata. Pass the ref to cul_window_action, cul_tree, cul_find or
     cul_screenshot(window_ref=...).
     """
     return [w.to_dict() for w in _get_desktop().windows()]
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_window_action(ref: str, action: str) -> bool:
     """Act on a window: action is 'activate' (raise + focus), 'minimize' or 'close'.
@@ -168,7 +176,21 @@ def cul_window_action(ref: str, action: str) -> bool:
     return bool(_get_desktop().window_action(ref, action))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
+@_tool_errors
+def cul_window_move(ref: str, x: int, y: int) -> bool:
+    """Move a window to desktop coordinates (x, y)."""
+    return bool(_get_desktop().window_move(ref, x, y))
+
+
+@mcp.tool(structured_output=False, annotations=_MUTATING)
+@_tool_errors
+def cul_window_resize(ref: str, width: int, height: int) -> bool:
+    """Resize a window to (width, height) pixels."""
+    return bool(_get_desktop().window_resize(ref, width, height))
+
+
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_launch(argv: list[str], wait: float = 15.0) -> dict:
     """Start a program with accessibility switched on and return its new window.
@@ -183,9 +205,10 @@ def cul_launch(argv: list[str], wait: float = 15.0) -> dict:
     return _get_desktop().launch(list(argv), wait)
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
-def cul_tree(window_ref: str = "", interactive: bool = False, root: str = "") -> str:
+def cul_tree(window_ref: str = "", interactive: bool = False, root: str = "",
+             max_bytes: int = 32000, detail: str = "compact") -> str:
     """Snapshot a window's accessibility tree as indented readable text.
 
     Each line shows [role] name, actions like <click,set_text> and, for
@@ -196,14 +219,35 @@ def cul_tree(window_ref: str = "", interactive: bool = False, root: str = "") ->
     AMBIGUOUS_TARGET instead of hitting the wrong element - take a new tree.
     interactive=True keeps only actionable elements and their ancestors.
     root=<ref> returns only that element's subtree (drill into dense apps).
-    Pass window_ref from cul_windows; empty string uses the first
-    window. An empty Electron tree ends with a hint line.
+    detail='minimal'|'compact'|'full'; max_bytes caps inline size and spills full
+    trees to a private 0600 file searchable with cul_tree_page.
     """
-    return _get_desktop().tree(window_ref or None, interactive=interactive,
-                                 root=root or None)
+    kwargs: dict[str, Any] = {"interactive": interactive, "root": root or None}
+    if detail != "compact":
+        kwargs["detail"] = detail
+    if max_bytes != 32000:
+        kwargs["max_bytes"] = max_bytes
+    else:
+        kwargs["max_bytes"] = 32000
+    return _get_desktop().tree(window_ref or None, **kwargs)
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
+@_tool_errors
+def cul_tree_page(snapshot_id: str, query: str = "", role: str = "",
+                  within: str = "", offset: int = 0, limit: int = 80,
+                  interactive_only: bool = False) -> dict:
+    """Search or page a cached snapshot without re-reading the desktop UI tree.
+
+    Filter by case-insensitive query, role, or within=<@sid:eN subtree ref>.
+    """
+    return _get_desktop().tree_page(
+        snapshot_id, query=query, role=role, within=within,
+        offset=offset, limit=limit, interactive_only=interactive_only,
+    )
+
+
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_find(query: str, window_ref: str = "") -> list[dict]:
     """Search the accessibility tree for elements whose name or value matches.
@@ -215,7 +259,7 @@ def cul_find(query: str, window_ref: str = "") -> list[dict]:
     return [e.to_dict() for e in _get_desktop().find(query, window_ref or None)]
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_click(ref: str) -> bool:
     """Press the UI element referenced by ref (from cul_find / cul_tree).
@@ -226,27 +270,38 @@ def cul_click(ref: str) -> bool:
     return bool(_get_desktop().click(ref))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_click_at(x: float, y: float, button: str = "left", double: bool = False,
-                       from_screenshot: bool = True) -> dict:
+                 from_screenshot: bool = True, delivery: str = "focus") -> dict:
     """Real mouse click at a point. button: left | right | middle.
 
     With from_screenshot=True (default) x, y are pixel coordinates in the
     image returned by the last cul_screenshot call (cropping and scaling
     are converted for you). With False they are absolute screen pixels.
-    The user's pointer is put back where it was right after the click.
+    delivery='background' routes via virtual tablet pen on KDE/GNOME Wayland so
+    the user's pointer stays put.
     """
     nr = _get_desktop()
     sx, sy = nr.screen_point(x, y, from_screenshot)
-    nr.click_at(sx, sy, button=button, count=2 if double else 1)
-    return {"ok": True, "clicked": [sx, sy], "button": button, "double": double}
+    if delivery != "focus":
+        nr.click_at(sx, sy, button=button, count=2 if double else 1, delivery=delivery)
+    else:
+        nr.click_at(sx, sy, button=button, count=2 if double else 1)
+    out: dict[str, Any] = {"ok": True, "clicked": [sx, sy], "button": button, "double": double}
+    warn = getattr(nr, "last_point_warning", None)
+    if isinstance(warn, str) and warn:
+        out["warning"] = warn
+    route = getattr(nr, "last_delivery_route", None)
+    if delivery != "focus" and isinstance(route, str) and route:
+        out["route"] = route
+    return out
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_INDICATOR)
 @_tool_errors
 def cul_cursor(x: Optional[float] = None, y: Optional[float] = None,
-                     hide: bool = False, from_screenshot: bool = True) -> dict:
+               hide: bool = False, from_screenshot: bool = True) -> dict:
     """Move the agent's OWN visible pointer so the user can see where you act.
 
     This is a separate on-screen arrow, not the user's mouse: it never moves
@@ -264,7 +319,7 @@ def cul_cursor(x: Optional[float] = None, y: Optional[float] = None,
     return {"ok": bool(nr.cursor(sx, sy)), "at": [sx, sy]}
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_move(x: float, y: float, from_screenshot: bool = True) -> bool:
     """Move the real mouse pointer to (x, y) without clicking (hover menus, tooltips)."""
@@ -273,86 +328,132 @@ def cul_move(x: float, y: float, from_screenshot: bool = True) -> bool:
     return bool(nr.move(sx, sy))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_scroll(steps: int, x: Optional[float] = None, y: Optional[float] = None,
-                     from_screenshot: bool = True, horizontal: int = 0) -> bool:
+               from_screenshot: bool = True, horizontal: int = 0,
+               delivery: str = "focus") -> bool:
     """Scroll the mouse wheel: positive steps scroll down, negative up.
 
     If x, y are given the wheel is used over that point (screenshot
     coordinates by default; negative values are valid on multi-monitor
     setups); otherwise wherever the pointer is. horizontal: + right / - left.
+    delivery='background' uses virtual touch panning on KDE/GNOME Wayland.
     """
     nr = _get_desktop()
     at = nr.screen_point(x, y, from_screenshot) if x is not None and y is not None else None
+    if delivery != "focus":
+        return bool(nr.scroll(steps, horizontal, at=at, delivery=delivery))
     return bool(nr.scroll(steps, horizontal, at=at))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_drag(x1: float, y1: float, x2: float, y2: float,
-                   from_screenshot: bool = True,
-                   button: str = "left", steps: int = 12) -> bool:
+             from_screenshot: bool = True,
+             button: str = "left", steps: int = 12,
+             delivery: str = "focus") -> bool:
     """Press at (x1, y1), move to (x2, y2), release — drag and drop, sliders, selections."""
     nr = _get_desktop()
     a = nr.screen_point(x1, y1, from_screenshot)
     b = nr.screen_point(x2, y2, from_screenshot)
+    if delivery != "focus":
+        return bool(nr.drag(a[0], a[1], b[0], b[1], button=button, steps=steps, delivery=delivery))
     return bool(nr.drag(a[0], a[1], b[0], b[1], button=button, steps=steps))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_set_text(ref: str, text: str) -> bool:
     """Replace the text of an editable element (entry, text field, combo box).
 
-    Uses the accessible set-text interface when available, otherwise focuses
-    the element and types. Returns True on success.
+    Uses the accessible set-text interface when available (with readback check),
+    otherwise focuses the element and types. Returns True on success.
     """
     return bool(_get_desktop().set_text(ref, text))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
-def cul_key(combo: str, window_ref: str = "") -> bool:
-    """Press a key combination in the focused window.
+def cul_key(combo: str, window_ref: str = "", delivery: str = "focus",
+            browser_tab: str = "", ref: str = "") -> bool:
+    """Press a key combination in the focused window (or in background).
 
     Examples: 'ctrl+c', 'alt+F4', 'Return', 'ctrl+shift+t', 'Escape', 'F5'.
-    window_ref (from cul_windows): focus that window first, atomically — use it
-    when several agents share the desktop.
+    window_ref (from cul_windows): focus that window first, atomically.
+    delivery='background' sends without stealing focus via browser_tab (DevTools),
+    element ref (AT-SPI action), or Hyprland sendkeystate.
     """
+    if delivery != "focus" or browser_tab or ref:
+        return bool(_get_desktop().key(
+            combo, window_ref=window_ref or None, delivery=delivery,
+            ref=ref or None, browser_tab=browser_tab or None,
+        ))
     return bool(_get_desktop().key(combo, window_ref=window_ref or None))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
-def cul_type(text: str, window_ref: str = "") -> bool:
-    """Type text into the focused window, exactly as given (any language, newlines included).
+def cul_type(text: str, window_ref: str = "", delivery: str = "focus",
+             browser_tab: str = "", ref: str = "") -> bool:
+    """Type text into the focused window (or in background without moving focus).
 
     Characters missing from the keyboard layout are pasted through the
-    clipboard, and the user's clipboard is restored afterwards. window_ref
-    (from cul_windows): focus that window first, atomically — use it when
-    several agents share the desktop.
+    clipboard, and the user's clipboard is restored afterwards.
+    delivery='background' targets browser_tab (DevTools), element ref (AT-SPI
+    EditableText), or Hyprland window_ref.
     """
+    if delivery != "focus" or browser_tab or ref:
+        return bool(_get_desktop().type_text(
+            text, window_ref=window_ref or None, delivery=delivery,
+            ref=ref or None, browser_tab=browser_tab or None,
+        ))
     return bool(_get_desktop().type_text(text, window_ref=window_ref or None))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_screenshot(window_ref: str = "", max_width: int = 1568, screen: str = "active",
-                   region: list[float] | None = None) -> list:
-    """See the screen: returns the image itself plus how to click on it.
+                   region: list[float] | None = None, fmt: str = "png",
+                   quality: int = 85, max_bytes: int = 2097152,
+                   save_path: str = "") -> Any:
+    """See the screen: returns the image (or saves to save_path with 0 image tokens).
 
     By default only the monitor holding the active window is captured, so text
     stays readable on multi-monitor desktops. screen: "active", "all", or a
-    monitor name/index. window_ref (from cul_windows) crops to one window;
-    region [x, y, w, h] (screen coordinates) zooms into an area. The image is
-    downscaled to max_width; click on what you see with
-    cul_click_at(x, y) using this image's pixel coordinates.
+    monitor name/index. window_ref crops to one window; region [x, y, w, h] zooms
+    into an area. fmt: "png" | "jpeg", max_bytes caps payload size.
     """
     from mcp.server.mcpserver import Image
-    shot = _get_desktop().screenshot(None, window_ref=window_ref or None,
-                                       max_width=max_width, screen=screen or None,
-                                       region=tuple(region) if region else None)
+    import os
+    kwargs: dict[str, Any] = {
+        "window_ref": window_ref or None,
+        "max_width": max_width,
+        "screen": screen or None,
+        "region": tuple(region) if region else None,
+    }
+    if fmt != "png":
+        kwargs["fmt"] = fmt
+    if quality != 85:
+        kwargs["quality"] = quality
+    if max_bytes and max_bytes != 2097152:
+        kwargs["max_bytes"] = max_bytes
+    elif fmt != "png" or save_path:
+        kwargs["max_bytes"] = max_bytes
+    if save_path:
+        kwargs["save_path"] = save_path
+    shot = _get_desktop().screenshot(None, **kwargs)
+    if save_path:
+        return {
+            "file_path": shot.path,
+            "width": shot.width,
+            "height": shot.height,
+            "scale": shot.scale,
+            "origin": list(shot.origin),
+            "format": "jpeg" if fmt in ("jpeg", "jpg") else "png",
+            "bytes": os.path.getsize(shot.path) if os.path.exists(shot.path) else 0,
+            **({"screen": shot.screen} if shot.screen else {}),
+        }
     note = (f"{shot.width}x{shot.height} image; screen = origin {list(shot.origin)} + "
             f"image / {shot.scale:.4f}. Use cul_click_at(x, y) with image pixels.")
     if shot.screen:
@@ -361,10 +462,10 @@ def cul_screenshot(window_ref: str = "", max_width: int = 1568, screen: str = "a
 
 
 # --------------------------------------------------------- desktop terminals
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_terminals() -> list[dict]:
-    """List terminals already open on the desktop (Konsole tabs, tmux panes).
+    """List terminals already open on the desktop (Konsole, tmux, kitty, wezterm, screen).
 
     Each has ref, program (what is running in the foreground, e.g. claude,
     vim, ssh, bash), cwd and title. Use the ref with cul_terminal_read
@@ -373,21 +474,21 @@ def cul_terminals() -> list[dict]:
     return _get_desktop().terminals()
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_terminal_read(ref: str, history: int = 0) -> str:
     """Read what a desktop terminal currently shows, as plain text.
 
     history > 0 also returns that many scrollback lines above the screen
-    (tmux only; Konsole exposes the visible screen).
+    (supported on tmux/kitty/wezterm/screen; Konsole exposes visible screen).
     """
     return _get_desktop().terminal_read(ref, history)
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_terminal_send(ref: str, text: str = "", enter: bool = False,
-                            keys: list[str] | None = None) -> bool:
+                      keys: list[str] | None = None) -> bool:
     """Type into a desktop terminal as if from its keyboard.
 
     text is sent literally; enter=True presses Enter afterwards. keys are
@@ -398,7 +499,7 @@ def cul_terminal_send(ref: str, text: str = "", enter: bool = False,
 
 
 # ------------------------------------------- Computer Use Linux-owned tmux sessions
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_run(command: str, session: str = "default", timeout: float = 30.0) -> dict:
     """Run a shell command in a persistent terminal session and return its result.
@@ -410,7 +511,7 @@ def cul_run(command: str, session: str = "default", timeout: float = 30.0) -> di
     return _get_desktop().run(command, session, timeout).to_dict()
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_read_screen(session: str = "default") -> str:
     """Read the current visible screen content of a terminal session as text.
@@ -422,7 +523,7 @@ def cul_read_screen(session: str = "default") -> str:
     return _get_desktop().read_screen(session)
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_send_keys(keys: str, session: str = "default") -> bool:
     """Send raw keystrokes to a terminal session (tmux send-keys syntax).
@@ -434,7 +535,7 @@ def cul_send_keys(keys: str, session: str = "default") -> bool:
     return bool(_get_desktop().send_keys(keys, session))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_sessions() -> list[str]:
     """List the names of all live terminal sessions managed by Computer Use Linux.
@@ -445,7 +546,7 @@ def cul_sessions() -> list[str]:
     return [str(s) for s in _get_desktop().sessions()]
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_cleanup() -> list[str]:
     """Close the terminal sessions YOU created with cul_run (never the user's
@@ -454,10 +555,10 @@ def cul_cleanup() -> list[str]:
 
 
 # ------------------------------------------------------------ fast paths
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_click_text(text: str, window_ref: str = "", role: str = "",
-                         exact: bool = False) -> dict:
+                   exact: bool = False) -> dict:
     """Find an actionable element by its visible name and press it, in one call.
 
     Exact (case-insensitive) name matches win over substring matches. If more
@@ -466,20 +567,20 @@ def cul_click_text(text: str, window_ref: str = "", role: str = "",
     menu_item, tab...). window_ref defaults to the focused window.
     """
     return _get_desktop().click_text(text, window_ref=window_ref or None,
-                                       role=role or None, exact=exact)
+                                     role=role or None, exact=exact)
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_fill(ref: str, text: str, enter: bool = False) -> bool:
     """Replace a field's text (like cul_set_text) and optionally press Enter in it."""
     return bool(_get_desktop().fill(ref, text, enter=enter))
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_wait(element: str = "", window_title: str = "", gone: str = "",
-                   window_ref: str = "", timeout: float = 10.0) -> dict:
+             window_ref: str = "", timeout: float = 10.0) -> dict:
     """Wait (polling inside, cheaply) until ONE condition holds, then return.
 
     element: an element whose name/value contains this text appears (returns
@@ -487,12 +588,12 @@ def cul_wait(element: str = "", window_title: str = "", gone: str = "",
     gone: the element behind this ref disappears. Fails with TIMEOUT.
     """
     return _get_desktop().wait_for(element=element or None,
-                                     window_title=window_title or None,
-                                     gone=gone or None, window_ref=window_ref or None,
-                                     timeout=timeout)
+                                   window_title=window_title or None,
+                                   gone=gone or None, window_ref=window_ref or None,
+                                   timeout=timeout)
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_READ_ONLY)
 @_tool_errors
 def cul_after(window_ref: str = "") -> str:
     """What changed in a window since its last snapshot: '+' new elements (with
@@ -501,14 +602,14 @@ def cul_after(window_ref: str = "") -> str:
 
 
 # Eski adlar: istemciler bozulmasın diye takma ad olarak kalır (yeni ad: cul_*).
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def computer_use_linux_click(ref: str) -> bool:
     """Alias of cul_click (kept for compatibility; prefer cul_click)."""
     return cul_click(ref)
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def computer_use_linux_click_at(x: float, y: float, button: str = "left", double: bool = False,
                                 from_screenshot: bool = True) -> dict:
@@ -516,7 +617,7 @@ def computer_use_linux_click_at(x: float, y: float, button: str = "left", double
     return cul_click_at(x, y, button=button, double=double, from_screenshot=from_screenshot)
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def computer_use_linux_click_text(text: str, window_ref: str = "", role: str = "",
                                   exact: bool = False) -> dict:
@@ -536,8 +637,11 @@ _BATCH_TOOLS = {
     "scroll": lambda **k: cul_scroll(**k),
     "drag": lambda **k: cul_drag(**k),
     "window_action": lambda **k: cul_window_action(**k),
+    "window_move": lambda **k: cul_window_move(**k),
+    "window_resize": lambda **k: cul_window_resize(**k),
     "wait": lambda **k: cul_wait(**k),
     "tree": lambda **k: cul_tree(**k),
+    "tree_page": lambda **k: cul_tree_page(**k),
     "find": lambda **k: cul_find(**k),
     "terminal_send": lambda **k: cul_terminal_send(**k),
     "terminal_read": lambda **k: cul_terminal_read(**k),
@@ -547,7 +651,7 @@ _BATCH_TOOLS = {
 }
 
 
-@mcp.tool(structured_output=False)
+@mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_batch(steps: list[dict], after: bool = True) -> dict:
     """Run several actions in ONE call, in order; stop at the first failure.

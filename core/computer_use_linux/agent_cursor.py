@@ -30,6 +30,7 @@ korunur: aynı anda başlatılan ikinci daemon komutlarını birinciye iletip ç
 """
 from __future__ import annotations
 
+import contextlib
 import hmac
 import json
 import math
@@ -409,7 +410,7 @@ def _readline(s: socket.socket) -> str:
 
 
 # ------------------------------------------------------------------ daemon
-def _execute(cursor, cmd: list[str]) -> str:
+def _execute(cursor, cmd: list[str], state: Optional[dict] = None) -> str:
     c = cmd[0].upper()
     if c == "MOVE":
         cursor.move_to(float(cmd[1]), float(cmd[2]), float(cmd[3]) if len(cmd) > 3 else None)
@@ -417,8 +418,26 @@ def _execute(cursor, cmd: list[str]) -> str:
         pass            # eski istemcilerle uyum: tık halkası yok, hiçbir şey çizilmez
     elif c == "SHOW":
         cursor.set_visible(True)
+        if state is not None:
+            state["hidden"] = False
     elif c == "HIDE":
         cursor.set_visible(False)
+        if state is not None:
+            state["hidden"] = True
+    elif c == "CAPTURE_HIDE":
+        was_hidden = bool(state and state.get("hidden")) or (getattr(cursor, "_visible", True) is False)
+        if not was_hidden:
+            cursor.set_visible(False)
+            cursor.pump()
+            if state is not None:
+                state["hidden"] = True
+            return "SHOWN"
+        return "HIDDEN"
+    elif c == "CAPTURE_RESTORE":
+        cursor.set_visible(True)
+        cursor.pump()
+        if state is not None:
+            state["hidden"] = False
     else:
         return "ERR"
     return "OK"
@@ -501,7 +520,7 @@ def serve(cursor, ready=None, idle: float = 0.0, hide: float = 0.0,
         if c.split():
             jobs.put((c.split(), [], threading.Event()))
     last = time.monotonic()
-    hidden = False
+    state = {"hidden": False}
     try:
         while not stop.is_set():
             try:
@@ -511,33 +530,35 @@ def serve(cursor, ready=None, idle: float = 0.0, hide: float = 0.0,
                 quiet = time.monotonic() - last
                 if idle and quiet >= idle:
                     break
-                if hide and not hidden and quiet >= hide:
+                if hide and not state["hidden"] and quiet >= hide:
                     try:
                         cursor.set_visible(False)
                     except Exception as e:
                         print(f"[cursor] gizleme: {e}", file=sys.stderr)
-                    hidden = True
+                    state["hidden"] = True
                 continue
-            if hidden and cmd[0].upper() in ("MOVE", "CLICK"):
+            cname = cmd[0].upper()
+            if state["hidden"] and cname in ("MOVE", "CLICK"):
                 try:
                     cursor.set_visible(True)   # boşta gizlenen imleç geri gelsin
                 except Exception as e:
                     print(f"[cursor] gösterme: {e}", file=sys.stderr)
-            hidden = False
+                state["hidden"] = False
             if stop.is_set():
                 break
-            if cmd[0].upper() == "MOVE" and not jobs.empty() and len(cmd) >= 3:
+            if cname == "MOVE" and not jobs.empty() and len(cmd) >= 3:
                 # Arkada başka komut bekliyor: ajan imleçten hızlı gidiyor. Bu
                 # ara hedefe süzülmeden atla, yoksa kuyruk birikir ve imleç iş
                 # bittikten saniyeler sonra hâlâ eski hedefleri dolaşır.
                 cmd = cmd[:3] + ["0.001"]
             try:
-                box.append(_execute(cursor, cmd))
+                box.append(_execute(cursor, cmd, state))
             except Exception as e:
                 print(f"[cursor] {cmd[0]}: {e}", file=sys.stderr)
                 box.append("ERR")
             done.set()
-            last = time.monotonic()
+            if cname not in ("CAPTURE_HIDE", "CAPTURE_RESTORE"):
+                last = time.monotonic()
     finally:
         try:
             srv.close()
@@ -571,6 +592,78 @@ def send(cmd: str, timeout: float = 5.0) -> str:
         return _readline(s)
     finally:
         s.close()
+
+
+def _send_sock(path: str, cmd: str, timeout: float = 0.5) -> str:
+    if not hasattr(socket, "AF_UNIX"):
+        return ""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    try:
+        s.connect(path)
+        s.sendall((cmd + "\n").encode())
+        return _readline(s)
+    except OSError:
+        return ""
+    finally:
+        s.close()
+
+
+@contextlib.contextmanager
+def capture_lock():
+    """Ekran görüntüsü alınırken tüm ajan imleçlerini geçici olarak gizle.
+
+    Hiç imleç soketi yoksa sıfır gecikmeyle döner (test ve normal CLI hızını
+    etkilemez). CUL_CURSOR_HIDE_SHOT=0 ile kapatılabilir.
+    """
+    if os.environ.get("CUL_CURSOR_HIDE_SHOT", "1") == "0":
+        yield
+        return
+    try:
+        from .platforms.base import runtime_dir
+    except ImportError:
+        from computer_use_linux.platforms.base import runtime_dir
+    rdir = runtime_dir()
+    try:
+        socks = sorted(
+            os.path.join(rdir, nm) for nm in os.listdir(rdir)
+            if nm.startswith("computer-use-linux-cursor") and nm.endswith(".sock")
+        )
+    except OSError:
+        socks = []
+    if not socks:
+        yield
+        return
+    lock_fd = None
+    if os.name != "nt":
+        try:
+            import fcntl
+            lock_fd = os.open(os.path.join(rdir, "computer-use-linux-capture.lock"),
+                              os.O_RDWR | os.O_CREAT, 0o600)
+            fcntl.flock(lock_fd, fcntl.LOCK_SH)
+        except OSError:
+            if lock_fd is not None:
+                try:
+                    os.close(lock_fd)
+                except OSError:
+                    pass
+                lock_fd = None
+    restored: list[str] = []
+    try:
+        for sp in socks:
+            if _send_sock(sp, "CAPTURE_HIDE", timeout=0.5) == "SHOWN":
+                restored.append(sp)
+        if restored:
+            time.sleep(0.025)
+        yield
+    finally:
+        for sp in restored:
+            _send_sock(sp, "CAPTURE_RESTORE", timeout=0.5)
+        if lock_fd is not None:
+            try:
+                os.close(lock_fd)
+            except OSError:
+                pass
 
 
 def batch(cmds: list[str], wait: int, timeout: float = 5.0) -> list[str]:

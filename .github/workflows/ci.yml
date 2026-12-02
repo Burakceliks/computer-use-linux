@@ -62,7 +62,12 @@ jobs:
             test_kwin_logic.py \
             test_install_script.py \
             test_mcp_server.py \
-            test_speed.py; do
+            test_speed.py \
+            test_atspi_hardening.py \
+            test_compositors_extra.py \
+            test_terminals_extra.py \
+            test_background_input.py \
+            test_screenshot_and_cursor_hide.py; do
             echo "=== Running tests/$t ==="
             env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS python "tests/$t"
           done
