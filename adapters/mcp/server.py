@@ -812,7 +812,19 @@ def _recover_session_env() -> None:
             env["DISPLAY"] = f":{xs[0][1:]}"
 
 
-def main() -> None:
+def build_parser() -> "argparse.ArgumentParser":
+    import argparse
+    from computer_use_linux import __version__
+    p = argparse.ArgumentParser(
+        prog="computer-use-linux-mcp",
+        description="Computer Use Linux MCP stdio server",
+    )
+    p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
+    return p
+
+
+def main(argv=None) -> None:
+    build_parser().parse_args(argv)
     _recover_session_env()
     mcp.run(transport="stdio")
 

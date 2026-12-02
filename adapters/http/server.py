@@ -412,9 +412,13 @@ class Handler(BaseHTTPRequestHandler):
 FROM_SHOT_DEFAULT = os.environ.get("CUL_HTTP_FROM_SHOT", "0") == "1"
 
 
-def main(argv=None) -> int:
-    global TOKEN, FROM_SHOT_DEFAULT
-    p = argparse.ArgumentParser(description="Computer Use Linux HTTP adaptörü")
+def build_parser() -> argparse.ArgumentParser:
+    from computer_use_linux import __version__
+    p = argparse.ArgumentParser(
+        prog="computer-use-linux-http",
+        description="Computer Use Linux HTTP adaptörü",
+    )
+    p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8788)
     p.add_argument("--token", default=os.environ.get("CUL_TOKEN"),
@@ -428,6 +432,12 @@ def main(argv=None) -> int:
                    help="koordinatlar varsayılan olarak son ekran görüntüsünün pikseli (MCP gibi)")
     p.add_argument("--allow-origin", action="append", default=[],
                    help="bu tarayıcı kökeninden gelen isteklere izin ver (tekrarlanabilir)")
+    return p
+
+
+def main(argv=None) -> int:
+    global TOKEN, FROM_SHOT_DEFAULT
+    p = build_parser()
     a = p.parse_args(argv)
     if a.from_shot_default:
         FROM_SHOT_DEFAULT = True
