@@ -256,6 +256,11 @@
   // t üst yüz, h algılama bölgesi (üst yüz + duvarlar). Hit-test fare konumunun görsel uzayına
   // çevrilip çokgende nokta testi yapılmasıyla; metin ve düğmeler olduğu gibi tıklanır.
   // Dokunmatikte kapalı.
+  // Kareler öncelik sırasıyla indirilir: önce her tuşun tam basılı karesi (basışı tek başına
+  // gösterir), sonra orta kare, sonra kalanlar. Eksik ara kare yerine en yakın inmiş kare çizilir;
+  // böylece klavye ilk ~250 KB'ta tepki verir, tamamı (~1.4 MB) inmeyi beklemez. Fare henüz inmemiş
+  // bir tuşa gelirse o tuşun kareleri sıranın başına alınır. Kare çözülüp (decode) SVG'ye öyle verilir,
+  // ilk basışta takılma olmaz.
   if (!fine) heroDone();
   else (function () {
     var hero = $(".hero"), bg = hero && $(".v-bg", hero), img = bg && $("img.v-media", bg);
@@ -266,7 +271,8 @@
     var svg = D.createElementNS(NS, "svg"), g = D.createElementNS(NS, "g");
     svg.setAttribute("class", "keys"); svg.setAttribute("aria-hidden", "true");
     svg.appendChild(g);
-    var polys = [];
+    var polys = [], queue = [], active = 0, total = 0, loaded = 0, keep = [];
+    var ORDER = [5, 2, 0, 3, 1, 4]; // 100, 50, 17, 67, 33, 83 (kare dizini)
     function mk(tag, attrs, parent) {
       var el = D.createElementNS(NS, tag);
       Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
@@ -276,19 +282,53 @@
     Object.keys(TUSLAR).forEach(function (n) {
       var t = TUSLAR[n], b = t.b;
       var kp = mk("g", { "class": "kp", "data-key": n }, g);
-      var fr = t.k.map(function (f) {
-        return mk("image", { href: DIR + t.f + "_" + f + ".webp?v=" + t.v, x: b[0], y: b[1], width: b[2], height: b[3], preserveAspectRatio: "none" }, kp);
+      var src = t.k.map(function (f) { return DIR + t.f + "_" + f + ".webp?v=" + t.v; });
+      var fr = t.k.map(function () {
+        return mk("image", { x: b[0], y: b[1], width: b[2], height: b[3], preserveAspectRatio: "none" }, kp);
       });
-      polys.push({ el: kp, fr: fr, at: 0, to: 0, pts: pairs(t.t), hit: pairs(t.h), name: n });
+      total += fr.length;
+      polys.push({ el: kp, fr: fr, src: src, ok: [], req: [], at: 0, to: 0, pts: pairs(t.t), hit: pairs(t.h), name: n });
     });
     bg.insertBefore(svg, null);
-    // klavye kareleri inince ekran dışı sahne dizisi inmeye başlar (görüntülemeye etkisi yok)
-    var left = 0;
-    polys.forEach(function (k) { k.fr.forEach(function (im) {
-      left++;
-      function one() { im.removeEventListener("load", one); im.removeEventListener("error", one); if (--left === 0) heroDone(); }
-      im.addEventListener("load", one); im.addEventListener("error", one);
-    }); });
+    ORDER.forEach(function (i) { polys.forEach(function (k) { if (i < k.fr.length) queue.push([k, i]); }); });
+    function load(k, i) {
+      var im = new Image(), src = k.src[i];
+      k.req[i] = true; active++;
+      function done(ok) {
+        active--;
+        if (ok) {
+          k.fr[i].setAttribute("href", src);
+          k.ok[i] = true; loaded++;
+          svg.setAttribute("data-ready", loaded + "/" + total);
+          if (k.at) show(k);
+        }
+        if (loaded >= total || (!queue.length && !active)) heroDone();
+        pump();
+      }
+      im.onload = function () {
+        if (im.decode) im.decode().then(function () { done(true); }, function () { done(true); });
+        else done(true);
+      };
+      im.onerror = function () { done(false); };
+      im.decoding = "async";
+      im.src = src;
+      keep.push(im); // çözülmüş bit eşlem bellekte kalsın
+    }
+    function pump() {
+      while (active < 6 && queue.length) {
+        var q = queue.shift();
+        if (!q[0].req[q[1]]) load(q[0], q[1]);
+      }
+    }
+    // fare bu tuşa geldi: inmemiş kareleri sıranın başına
+    function hurry(k) {
+      for (var j = ORDER.length - 1; j >= 0; j--) {
+        var i = ORDER[j];
+        if (i < k.fr.length && !k.req[i]) queue.unshift([k, i]);
+      }
+      pump();
+    }
+    pump();
 
     // object-fit: cover + object-position (CSS'teki değer) dönüşümü
     var sc = 1, ox = 0, oy = 0;
@@ -316,7 +356,18 @@
     // değil zamanlayıcı: rAF bazı gömülü/örtülü pencerelerde hiç tetiklenmiyor, basış hiç başlamıyordu.
     // Bırakınca aynı yoldan geri kalkar; yarıda bırakılan basış kaldığı yerden döner.
     var cur = null, lx = -1, ly = -1, blocked = false, moving = [], raf = 0;
-    function show(k) { k.fr.forEach(function (im, i) { im.style.opacity = i === k.at - 1 ? "1" : "0"; }); }
+    // istenen kare (k.at, 1 tabanlı) inmemişse en yakın inmiş kare; hiç yoksa hiçbiri
+    function pick(k) {
+      if (!k.at) return -1;
+      var i = k.at - 1, n = k.fr.length, d;
+      if (k.ok[i]) return i;
+      for (d = 1; d < n; d++) {
+        if (i - d >= 0 && k.ok[i - d]) return i - d;
+        if (i + d < n && k.ok[i + d]) return i + d;
+      }
+      return -1;
+    }
+    function show(k) { var j = pick(k); k.fr.forEach(function (im, i) { im.style.opacity = i === j ? "1" : "0"; }); }
     function step() {
       raf = 0;
       moving = moving.filter(function (k) {
@@ -334,7 +385,7 @@
       if (k === cur) return;
       if (cur) { cur.el.classList.remove("on"); go(cur, 0); }
       cur = k;
-      if (cur) { cur.el.classList.add("on"); go(cur, cur.fr.length); }
+      if (cur) { cur.el.classList.add("on"); go(cur, cur.fr.length); hurry(cur); }
     }
     function test() {
       if (blocked || lx < 0) { press(null); return; }
