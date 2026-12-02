@@ -19,7 +19,7 @@
 - Batched execution (`do ... --after`) returning `+` / `-` / `~` UI diffs to reduce model turns.
 - Read and write directly to open terminals (Konsole D-Bus, tmux, kitty, wezterm, GNU screen with `/proc` TTY enrichment, Windows consoles, Terminal.app, iTerm2).
 - Parallel `--agent NAME` mode with per-agent daemons, distinct visible cursors, and validated serialized input leasing (`CUL_LEASE_TIMEOUT`).
-- Verified across 46 test suites (36 offline headless CI suites on Python 3.11–3.13 + isolated Wayland/KWin, X11/Xvfb, headless Sway, headless GNOME, and Wine sandboxes) spanning 19165 lines of Python.
+- Verified across 45 test suites (36 offline headless CI suites on Python 3.11–3.13 + isolated Wayland/KWin, X11/Xvfb, headless Sway, headless GNOME, and Wine sandboxes) spanning 19097 lines of Python.
 
 ## Platforms & Compositors
 - Linux: KDE Plasma 6 (Wayland RemoteDesktop/ScreenCast portal + KWin), GNOME Shell 48 (bundled Shell extension + AT-SPI), Sway, Hyprland, i3, niri, labwc, X11 (XTEST, EWMH)
