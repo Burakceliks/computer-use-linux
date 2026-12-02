@@ -43,17 +43,43 @@ MATERIAL = ("Sunset", "Sky-Blue", "Pink-Rose", "Lime", "Violet", "Teal", "Salmon
 _themes_cache: Optional[list[str]] = None
 
 
+# Kimliksiz (varsayılan) ajan imlecinin teması: varsayılan renk yeşil olduğu
+# için yeşil tonlardan kurulu olan ilki. Ajanlar bunu almaz, karışmasınlar.
+DEFAULT_MATERIAL = ("Mint", "Seafoam", "Lime", "Teal", "Moss", "Sage")
+_default_cache: Optional[str] = None
+
+
+def _installed() -> list[str]:
+    """Kurulu Material Bibata renkleri (MATERIAL sırasıyla), kullanıcının kendi
+    imleç teması hariç — ajan imleci gerçek imleçle karışmasın."""
+    from .cursor_theme import _theme_dirs, theme_and_size
+    own = (theme_and_size()[0] or "").lower()
+    return [m for m in MATERIAL
+            if f"bibata-material-{m}".lower() != own and _theme_dirs(f"Bibata-Material-{m}")]
+
+
+def default_theme() -> Optional[str]:
+    """Kimliksiz ajan imlecinin Material Bibata teması; kurulu değilse None."""
+    global _default_cache
+    if _default_cache is None:
+        try:
+            have = _installed()
+        except Exception:
+            have = []
+        pick = next((m for m in DEFAULT_MATERIAL if m in have), None)
+        _default_cache = f"Bibata-Material-{pick}" if pick else ""
+    return _default_cache or None
+
+
 def themes() -> list[str]:
-    """Kurulu Material Bibata temaları (MATERIAL sırasıyla); kullanıcının kendi
-    imleç teması hariç — ajan imleci gerçek imleçle karışmasın. Yoksa []."""
+    """Ajanlara dağıtılan kurulu Material Bibata temaları (MATERIAL sırasıyla);
+    kullanıcının kendi teması ve varsayılan imlecin teması hariç. Yoksa []."""
     global _themes_cache
     if _themes_cache is None:
         try:
-            from .cursor_theme import _theme_dirs, theme_and_size
-            own = (theme_and_size()[0] or "").lower()
-            _themes_cache = [f"Bibata-Material-{m}" for m in MATERIAL
-                             if f"bibata-material-{m}".lower() != own
-                             and _theme_dirs(f"Bibata-Material-{m}")]
+            dflt = default_theme()
+            _themes_cache = [f"Bibata-Material-{m}" for m in _installed()
+                             if f"Bibata-Material-{m}" != dflt]
         except Exception:
             _themes_cache = []
     return _themes_cache

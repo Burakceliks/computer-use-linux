@@ -56,7 +56,7 @@ $ computer-use-linux type "Hello world — ğüşıöç"
 | **Launch Electron/Chromium with accessibility on** — `computer-use-linux launch` | flag + environment | flag | flag |
 | **Open terminals** — read and type into another agent, ssh session, or build | Konsole D-Bus, tmux, kitty, wezterm, screen | console buffer (AttachConsole) | Terminal.app, iTerm2, tmux |
 | **Its own terminal** — run a command and read output | tmux / PTY | cmd.exe | tmux / PTY |
-| **Visible agent cursor** — see where the agent acts; never touches your mouse or blocks clicks | X11/XWayland window · your theme, tinted | layered window · system arrow, tinted | NSWindow · system arrow |
+| **Visible agent cursor** — see where the agent acts; never touches your mouse or blocks clicks | X11/XWayland window · Material Bibata colours or own arrow | layered window · own arrow | NSWindow · system arrow |
 | **Screenshots** — ~0.1 s; active monitor, single window, or region (`--screen`, `--region`); click by image coordinates | PipeWire stream (one per monitor) · spectacle · grim · Xlib | GDI | screencapture |
 | **Parallel agents** — `--agent NAME`: each agent gets its own daemon, cursor color, and screenshot state | Material Bibata cursors · own daemon | layered window | NSWindow |
 
@@ -81,7 +81,7 @@ Every CLI call used to spawn a new Python process, open a fresh D-Bus/AT-SPI con
 
 - **Background service** (default on Linux): the first `computer-use-linux` call starts a daemon, and subsequent calls talk to the warm service — cutting per-call process overhead in half. The service reloads automatically when code changes and shuts down after 10 min idle. Control it with `computer-use-linux service status|stop`, or disable with `CUL_SERVICE=0`.
 - **Ref fast path:** before clicking, only the target node and its ancestors along the stored path are inspected; if identity proof holds, the rest of the tree is skipped (18 ms → 3 ms in the GTK test app). Falls back to a full scan if needed. Set `CUL_STRICT=1` to force a full scan on every action.
-- **A cursor you can follow:** the agent cursor glides to its target in ~300 ms and the click fires when it lands (`CUL_CURSOR_MS`; use e.g. 60 for a fast mode). It uses your cursor theme's arrow tinted in the agent's colour, so it never looks like your own mouse (`CUL_CURSOR_THEME=1` for the untinted theme, `0` for the built-in arrow). If the cursor daemon is not running, it starts in the background.
+- **A cursor you can follow:** the agent cursor glides to its target in ~300 ms and the click fires when it lands (`CUL_CURSOR_MS`; use e.g. 60 for a fast mode). It never looks like your own mouse: with the [Material Bibata](https://github.com/SakibShahariar/material-bibata-cursor) colour themes installed, the default cursor is Mint and every parallel agent gets its own colour (Sunset, Sky Blue, Pink Rose…); without them, Computer Use Linux draws its own smooth arrow in the agent's colour (`CUL_CURSOR_THEME=arrow` always uses it, `tint` tints your theme's arrow, `1` uses your theme as is). If the cursor daemon is not running, it starts in the background.
 - **Fewer model turns:**
 
 ```console

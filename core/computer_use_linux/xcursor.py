@@ -53,28 +53,35 @@ class XAgentCursor(AgentCursorBase):
         self._gc = None
         self._painted: list[tuple[int, int, int, int, int]] = []  # bu karede çizilenler
         self._spans = arrow_spans()
-        # Kullanıcının imleç temasından ok (SVG → Xcursor), ajan rengine boyalı:
-        # boyasız tema oku gerçek fareyle aynı görünür, izleyen ayırt edemez
-        # (CUL_CURSOR_THEME=1 ile boyasız; =0 ile yerleşik ok). Tema imleci
-        # 32 bit ARGB pencereyle yumuşak kenarlı çizilir. Paralel ajanda
-        # (CUL_AGENT): ajanın Material Bibata teması; o da yoksa ajan renginde
-        # yerleşik ok (kullanıcının teması herkeste aynı olurdu).
+        # Varsayılan (auto): renkli Material Bibata teması kuruluysa o —
+        # kimliksiz imleç yeşil tonda (agent.default_theme), her paralel ajan
+        # ayrı renkte (agent.theme); kurulu değilse Computer Use Linux'un kendi
+        # yumuşak klasik oku, ajan renginde. Kullanıcının kendi teması ajan
+        # imlecini gerçek fareyle aynı gösterir; yalnızca CUL_CURSOR_THEME=1.
+        # =tint: temanın oku ajan rengine boyalı; =arrow: hep kendi okumuz.
+        # 32 bit ARGB pencereyle çizilir; ARGB/Pillow yoksa keskin yerleşik ok.
         try:
             from . import agent_cursor as _ac
+            from . import agent as _agent
         except ImportError:                      # dosya yoluyla çalıştırıldı
             from computer_use_linux import agent_cursor as _ac
+            from computer_use_linux import agent as _agent
         agent = bool(os.environ.get("CUL_AGENT", "").strip())
         mode = _ac.cursor_theme_mode()
-        use_theme = mode != "0" and (not agent or _ac.AGENT_THEME)
-        self.theme = theme_cursor(_ac.AGENT_THEME if agent else None) if use_theme else None
-        if self.theme is not None and not agent and mode == "tint":
-            self.theme = _ac.tint_cursor(self.theme)
-        if self.theme is None and agent and mode != "0":
-            # Ajanın renkli Bibata teması kurulu değil: kullanıcının temasının
-            # okunu ajan rengine boya (köşeli yerleşik oktan daha düzgün).
+        self.theme = None
+        if mode == "auto":
+            name = _ac.AGENT_THEME if agent else _agent.default_theme()
+            if name:
+                self.theme = theme_cursor(name)
+        elif mode == "1":
+            self.theme = theme_cursor(_ac.AGENT_THEME) if agent and _ac.AGENT_THEME else (
+                None if agent else theme_cursor(None))
+        if self.theme is None and mode in ("tint", "1"):
             base = theme_cursor(None)
             if base is not None:
                 self.theme = _ac.tint_cursor(base, _ac.COLOR)
+        if self.theme is None:
+            self.theme = _ac.smooth_arrow(_ac.COLOR)
         self.box = BOX
         self._argb_visual = None
         if self.theme is not None:

@@ -189,11 +189,39 @@ def tint_cursor(img, rgb=None):
 
 
 def cursor_theme_mode() -> str:
-    """İmleç görünümü (CUL_CURSOR_THEME): "tint" (varsayılan: temanın oku,
-    ajan rengine boyalı), "1" (temanın oku olduğu gibi — gerçek fareyle aynı
-    görünür), "0" (yerleşik renkli ok)."""
+    """İmleç görünümü (CUL_CURSOR_THEME):
+    "auto" (varsayılan): renkli Material Bibata teması kuruluysa o (kimliksiz
+        imleç yeşil tonda, her ajan ayrı renkte), değilse Computer Use Linux'un
+        kendi yumuşak klasik oku, ajan renginde;
+    "arrow": her zaman kendi klasik okumuz;
+    "tint": kullanıcının temasının oku, ajan rengine boyalı;
+    "1": kullanıcının teması olduğu gibi (gerçek fareyle aynı görünür)."""
     v = os.environ.get("CUL_CURSOR_THEME", "").strip().lower()
-    return v if v in ("0", "1") else "tint"
+    return v if v in ("arrow", "tint", "1") else "auto"
+
+
+def smooth_arrow(rgb=None, scale: float = 1.0):
+    """Yerleşik klasik ok (ARROW), kenarları yumuşatılmış ARGB CursorImage:
+    dolgu ajan rengi, kenar koyu, ucu (hot) çokgenin (0,0) noktası. Pillow
+    yoksa None (çağıran satır aralıklı keskin oka düşer)."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    from .cursor_theme import CursorImage
+    r, g, b = rgb or COLOR
+    ss, pad = 4, 2                                  # 4 kat örnekleme; kenar taşmasın
+    k = ss * scale
+    w = int(max(x for x, _ in ARROW) * scale) + 2 * pad + 2
+    h = int(max(y for _, y in ARROW) * scale) + 2 * pad + 2
+    big = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+    pts = [((x * k) + pad * ss, (y * k) + pad * ss) for x, y in ARROW]
+    d = ImageDraw.Draw(big)
+    d.polygon(pts, fill=(r, g, b, 255), outline=EDGE + (255,), width=max(1, round(1.4 * ss)))
+    img = big.resize((w, h), Image.LANCZOS)
+    raw = bytearray(img.convert("RGBa").tobytes())
+    raw[0::4], raw[2::4] = raw[2::4], raw[0::4]     # RGBa → BGRa (ön-çarpılmış)
+    return CursorImage(w, h, pad, pad, bytes(raw), "yerleşik ok (yumuşak)")
 
 
 def builtin_arrow():

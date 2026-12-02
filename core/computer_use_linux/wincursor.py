@@ -23,7 +23,7 @@ from ctypes import wintypes as W
 from typing import Optional
 
 from .agent_cursor import (COLOR, HOT, AgentCursorBase, builtin_arrow, compose_frame,
-                           cursor_theme_mode, frame_box, tint_cursor)
+                           cursor_theme_mode, frame_box, smooth_arrow, tint_cursor)
 
 WS_POPUP = 0x80000000
 WS_EX_LAYERED, WS_EX_TRANSPARENT, WS_EX_TOPMOST = 0x00080000, 0x00000020, 0x00000008
@@ -221,10 +221,12 @@ class WinAgentCursor(AgentCursorBase):
         img = None
         mode = cursor_theme_mode()
         agent = bool(os.environ.get("CUL_AGENT", "").strip())
-        if mode != "0":
+        if mode in ("tint", "1"):
             img = system_arrow()
             if img is not None and (agent or mode == "tint"):   # sistem okuyla karışmasın
                 img = tint_cursor(img, COLOR)       # ajanda COLOR = ajanın rengi
+        if img is None:          # varsayılan (auto/arrow): kendi yumuşak okumuz
+            img = smooth_arrow(COLOR)
         self.img = img or builtin_arrow()
         self.box = frame_box(self.img)
         self._visible = True

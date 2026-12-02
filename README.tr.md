@@ -58,7 +58,7 @@ $ computer-use-linux type "Merhaba dünya — ğüşıöç"
 | **Electron/Chromium'u ağacı açık başlatma** — `computer-use-linux launch` | bayrak + ortam | bayrak | bayrak |
 | **Açık terminaller** — başka bir ajanın, ssh'ın, build'in ekranını oku; ona yaz | Konsole D-Bus, tmux, kitty, wezterm, screen | konsol tamponu (AttachConsole) | Terminal.app, iTerm2, tmux |
 | **Kendi terminali** — komut çalıştır, çıktıyı al | tmux / PTY | cmd.exe | tmux / PTY |
-| **Görünür ajan imleci** — ajan nerede çalışıyor gör; senin farene dokunmaz, tıklamayı engellemez | X11/XWayland pencere · teman, boyalı | katmanlı pencere · sistem oku, boyalı | NSWindow · sistem oku |
+| **Görünür ajan imleci** — ajan nerede çalışıyor gör; senin farene dokunmaz, tıklamayı engellemez | X11/XWayland pencere · Material Bibata renkleri ya da kendi ok | katmanlı pencere · kendi ok | NSWindow · sistem oku |
 | **Ekran görüntüsü** — ~0,1 sn; etkin monitör, tek pencere ya da bölge (`--screen`, `--region`); görüntü koordinatıyla tıkla | PipeWire yayını (her monitör ayrı) · spectacle · grim · Xlib | GDI | screencapture |
 | **Paralel ajanlar** — `--agent AD`: her ajana ayrı servis, ayrı renkte imleç, ayrı ekran görüntüsü kaydı | Material Bibata imleçleri · ayrı daemon | katmanlı pencere | NSWindow |
 
@@ -102,8 +102,11 @@ v0.7'de:
   `CUL_STRICT=1`.
 - **Takip edilebilir imleç:** ajan imleci hedefe ~300 ms'de yumuşakça süzülür,
   tık imleç vardığında atılır (`CUL_CURSOR_MS`; hızlı kip için ör. 60). İmleç
-  senin temanın okudur ama ajan rengine boyalıdır, gerçek farenle karışmaz
-  (`CUL_CURSOR_THEME=1` boyasız tema, `0` yerleşik ok). Daemon yoksa arka planda başlar.
+  gerçek farenle karışmaz: [Material Bibata](https://github.com/SakibShahariar/material-bibata-cursor)
+  renk temaları kuruluysa varsayılan imleç Mint, her paralel ajan ayrı renk
+  (Sunset, Sky Blue, Pink Rose…); kurulu değilse Computer Use Linux kendi yumuşak
+  okunu ajan renginde çizer (`CUL_CURSOR_THEME=arrow` hep kendi ok, `tint` temanın
+  oku boyalı, `1` tema olduğu gibi). Daemon yoksa arka planda başlar.
 - **Daha az model turu:**
 
 ```console
