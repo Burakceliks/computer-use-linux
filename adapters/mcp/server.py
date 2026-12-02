@@ -98,6 +98,12 @@ mcp = MCPServer(
     name="computer-use-linux",
     instructions=(
         "Computer Use Linux: see and control this desktop and its terminals. "
+        "When the user asks for something to be done on their computer (e.g. "
+        "'open this site in the browser and look at the listings'), do it on the "
+        "desktop with these tools so they can watch the agent cursor: use the "
+        "already open app or cul_launch, type the URL into the address bar, press "
+        "elements by ref. Do not replace it with code (no curl/web fetch, headless "
+        "browser, Playwright/Selenium, site APIs or scripts) unless the user asks. "
         "Start with cul_observe (windows + open terminals). "
         "Prefer structure over pixels: cul_tree(interactive=True) gives "
         "element refs; cul_click(ref) presses them without moving the "

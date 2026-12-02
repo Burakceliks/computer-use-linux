@@ -6,14 +6,35 @@ description: >
   and click/scroll/drag on it, type text, press shortcuts, and read or type
   into terminals that are already running (other CLI agents, ssh, builds).
   Use when asked to operate a GUI app, check what is on screen, or watch and
-  drive another terminal session. Works from any harness that can run a shell
-  command.
+  drive another terminal session, and whenever the user asks for something to
+  be done on their computer (e.g. "open this site in the browser and look at
+  the listings"): do it on the desktop with the visible agent cursor, not by
+  writing code. Works from any harness that can run a shell command.
 ---
 
 # Computer Use Linux
 
 Command: `cul` (= `computer-use-linux`; use the long name if `cul` is missing).
 Text output is shortest; add `--json` only when a program parses it.
+
+## Do the task on the desktop, not in code
+When the user asks you to do something on their computer ("open sahibinden in
+the browser and look at apartments", "send this in Discord", "change this
+setting"), do it the way a person would, in front of them. The visible agent
+cursor glides to everything you press, so they can watch.
+- Use the app that is already open (find it with `cul observe`) or start it
+  with `cul launch`. In a browser: `cul key ctrl+l --window win:{...}`, `cul type
+  "URL" --window win:{...}`, `cul key Return --window win:{...}`.
+- Find what to press with `cul tree --window win:{...} -i` or `cul find`, then
+  press it with `cul click <ref>` / `cul click-text "Name"`. Scroll with
+  `cul scroll`. Read results from the tree, or `cul screenshot` when the tree
+  does not show them.
+- Do NOT replace the desktop with code: no curl/wget/requests/web-fetch of the
+  page, no headless browser, Playwright, Selenium or site API, no Python or
+  shell loops that drive `cul` in the background. A short `cul do` with a few
+  known steps is fine.
+- Tell the user what you saw in plain words. Fall back to code only when the
+  user asks for it or the desktop route is impossible, and say so first.
 
 ## Look first
 ```bash
