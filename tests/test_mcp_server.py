@@ -264,6 +264,21 @@ class TestMcpServer(unittest.TestCase):
             except OSError:
                 pass
 
+    def test_version_flag_exits_zero_without_starting_server(self):
+        import contextlib, io
+        from computer_use_linux import __version__
+        for flag in ("-V", "--version"):
+            buf = io.StringIO()
+            with mock.patch.object(mcp_server, "_recover_session_env") as rec, \
+                 mock.patch.object(mcp_server.mcp, "run") as run_mock, \
+                 contextlib.redirect_stdout(buf):
+                with self.assertRaises(SystemExit) as cm:
+                    mcp_server.main([flag])
+            self.assertEqual(cm.exception.code, 0)
+            self.assertEqual(buf.getvalue().strip(), f"computer-use-linux-mcp {__version__}")
+            rec.assert_not_called()
+            run_mock.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

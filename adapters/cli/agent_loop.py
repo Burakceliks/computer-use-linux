@@ -133,8 +133,13 @@ def _trim(history: list[str], keep: int, head: int = 3, old_limit: int = 1500) -
     return history[:head] + short + history[-keep:]
 
 
-def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description="Computer Use Linux metin-protokol ajan döngüsü")
+def build_parser() -> argparse.ArgumentParser:
+    from computer_use_linux import __version__
+    p = argparse.ArgumentParser(
+        prog="computer-use-linux-agent",
+        description="Computer Use Linux metin-protokol ajan döngüsü",
+    )
+    p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("--model-cmd", required=True,
                    help="Model komutu (stdin=prompt, stdout=metin)")
     p.add_argument("--goal", required=True, help="Yapılacak görev")
@@ -142,6 +147,11 @@ def main(argv=None) -> int:
     p.add_argument("--timeout", type=float, default=120.0)
     p.add_argument("--verbose", action="store_true")
     p.add_argument("--keep", type=int, default=8, help="tam tutulacak son geçmiş girdisi")
+    return p
+
+
+def main(argv=None) -> int:
+    p = build_parser()
     a = p.parse_args(argv)
 
     history: list[str] = [SYSTEM,
